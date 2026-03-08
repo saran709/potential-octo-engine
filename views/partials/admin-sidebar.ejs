@@ -1,0 +1,128 @@
+<div class="paavai-card p-4">
+    <div class="text-center mb-4">
+        <div class="bg-paavai-primary rounded-circle d-inline-flex align-items-center justify-content-center" 
+             style="width: 80px; height: 80px;">
+            <i class="fas fa-user-shield text-white fa-2x"></i>
+        </div>
+        <h5 class="mt-3 mb-1 fw-bold"><%= user.first_name %> <%= user.last_name %></h5>
+        <span class="badge bg-paavai-primary">
+            <%= user.role === 'super_admin' ? 'Super Admin' : 'Administrator' %>
+        </span>
+    </div>
+    
+    <div class="mb-4">
+        <h6 class="fw-bold mb-2">Institution</h6>
+        <p class="text-muted small mb-0"><%= user.institution_name %></p>
+        <% if (user.department_name) { %>
+            <p class="text-muted small mb-0"><%= user.department_name %></p>
+        <% } %>
+    </div>
+    
+    <!-- Navigation Menu -->
+    <nav class="nav flex-column nav-pills">
+        <a class="nav-link" href="/admin/dashboard" data-page="dashboard">
+            <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+        </a>
+        
+        <a class="nav-link" href="/admin/cycles" data-page="cycles">
+            <i class="fas fa-cycle me-2"></i>Feedback Cycles
+        </a>
+        
+        <a class="nav-link" href="/admin/questions" data-page="questions">
+            <i class="fas fa-question-circle me-2"></i>Question Bank
+        </a>
+        
+        <a class="nav-link" href="/admin/reports" data-page="reports">
+            <i class="fas fa-chart-line me-2"></i>Reports & Analytics
+        </a>
+        
+        <a class="nav-link" href="/admin/users" data-page="users">
+            <i class="fas fa-users me-2"></i>User Management
+        </a>
+        
+        <a class="nav-link" href="/admin/departments" data-page="departments">
+            <i class="fas fa-building me-2"></i>Departments
+        </a>
+        
+        <a class="nav-link" href="/admin/courses" data-page="courses">
+            <i class="fas fa-book me-2"></i>Courses
+        </a>
+        
+        <a class="nav-link" href="/admin/notifications" data-page="notifications">
+            <i class="fas fa-bell me-2"></i>Notifications
+        </a>
+        
+        <a class="nav-link" href="/admin/settings" data-page="settings">
+            <i class="fas fa-cog me-2"></i>System Settings
+        </a>
+        
+        <hr class="my-3">
+        
+        <a class="nav-link" href="/admin/audit-logs" data-page="audit">
+            <i class="fas fa-clipboard-list me-2"></i>Audit Logs
+        </a>
+        
+        <a class="nav-link" href="/admin/backup" data-page="backup">
+            <i class="fas fa-download me-2"></i>Data Backup
+        </a>
+        
+        <hr class="my-3">
+        
+        <a class="nav-link" href="/profile">
+            <i class="fas fa-user-cog me-2"></i>Profile Settings
+        </a>
+        
+        <a class="nav-link" href="/help">
+            <i class="fas fa-question-circle me-2"></i>Help & Support
+        </a>
+    </nav>
+    
+    <!-- Quick Stats -->
+    <div class="mt-4 p-3 bg-light rounded">
+        <h6 class="fw-bold mb-2">Quick Stats</h6>
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <small class="text-muted">Active Cycles</small>
+            <span class="badge bg-success" id="activeCyclesCount">0</span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <small class="text-muted">Total Users</small>
+            <span class="badge bg-info" id="totalUsersCount">0</span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center">
+            <small class="text-muted">Pending Reviews</small>
+            <span class="badge bg-warning" id="pendingReviewsCount">0</span>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Highlight current page
+    const currentPath = window.location.pathname;
+    const navLinks = document.querySelectorAll('.nav-link[data-page]');
+    
+    navLinks.forEach(link => {
+        if (currentPath.includes(link.getAttribute('data-page'))) {
+            link.classList.add('active');
+        }
+    });
+    
+    // Load quick stats
+    loadQuickStats();
+});
+
+async function loadQuickStats() {
+    try {
+        const response = await App.api.get('/admin/dashboard');
+        if (response.success) {
+            const stats = response.data;
+            
+            document.getElementById('activeCyclesCount').textContent = stats.cycle_stats?.active_cycles || 0;
+            document.getElementById('totalUsersCount').textContent = stats.user_stats?.total_users || 0;
+            document.getElementById('pendingReviewsCount').textContent = stats.cycle_stats?.draft_cycles || 0;
+        }
+    } catch (error) {
+        console.error('Error loading quick stats:', error);
+    }
+}
+</script>

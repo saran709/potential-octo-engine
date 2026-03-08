@@ -1,0 +1,270 @@
+<div class="container-fluid py-4">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-lg-3 col-md-4 mb-4">
+            <div class="paavai-card p-4">
+                <div class="text-center mb-4">
+                    <div class="bg-paavai-primary rounded-circle d-inline-flex align-items-center justify-content-center" 
+                         style="width: 80px; height: 80px;">
+                        <i class="fas fa-user text-white fa-2x"></i>
+                    </div>
+                    <h5 class="mt-3 mb-1 fw-bold"><%= user.first_name %> <%= user.last_name %></h5>
+                    <span class="badge bg-paavai-primary"><%= user.role.charAt(0).toUpperCase() + user.role.slice(1) %></span>
+                </div>
+                
+                <div class="mb-4">
+                    <h6 class="fw-bold mb-2">Institution</h6>
+                    <p class="text-muted small mb-0"><%= user.institution_name %></p>
+                    <% if (user.department_name) { %>
+                        <p class="text-muted small mb-0"><%= user.department_name %></p>
+                    <% } %>
+                </div>
+                
+                <!-- Navigation Menu -->
+                <nav class="nav flex-column nav-pills">
+                    <a class="nav-link active" href="/dashboard">
+                        <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                    </a>
+                    
+                    <% if (user.role === 'student') { %>
+                        <a class="nav-link" href="/feedback">
+                            <i class="fas fa-comment me-2"></i>Submit Feedback
+                        </a>
+                        <a class="nav-link" href="/feedback/status">
+                            <i class="fas fa-list-check me-2"></i>Feedback Status
+                        </a>
+                    <% } %>
+                    
+                    <% if (user.role === 'faculty') { %>
+                        <a class="nav-link" href="/reports/my-feedback">
+                            <i class="fas fa-chart-bar me-2"></i>My Feedback Reports
+                        </a>
+                        <a class="nav-link" href="/courses">
+                            <i class="fas fa-book me-2"></i>My Courses
+                        </a>
+                    <% } %>
+                    
+                    <% if (['admin', 'super_admin'].includes(user.role)) { %>
+                        <a class="nav-link" href="/admin/cycles">
+                            <i class="fas fa-cycle me-2"></i>Feedback Cycles
+                        </a>
+                        <a class="nav-link" href="/admin/reports">
+                            <i class="fas fa-chart-line me-2"></i>Analytics
+                        </a>
+                        <a class="nav-link" href="/admin/users">
+                            <i class="fas fa-users me-2"></i>User Management
+                        </a>
+                    <% } %>
+                    
+                    <hr class="my-3">
+                    <a class="nav-link" href="/profile">
+                        <i class="fas fa-user-cog me-2"></i>Profile Settings
+                    </a>
+                    <a class="nav-link" href="/help">
+                        <i class="fas fa-question-circle me-2"></i>Help & Support
+                    </a>
+                </nav>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="col-lg-9 col-md-8">
+            <!-- Welcome Section -->
+            <div class="paavai-card p-4 mb-4">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h2 class="fw-bold text-paavai-primary mb-2">
+                            Welcome back, <%= user.first_name %>!
+                        </h2>
+                        <p class="text-muted mb-0">
+                            <% if (user.role === 'student') { %>
+                                Submit feedback for your courses and help improve the learning experience.
+                            <% } else if (user.role === 'faculty') { %>
+                                View feedback reports and insights to enhance your teaching effectiveness.
+                            <% } else { %>
+                                Manage feedback cycles and monitor institutional performance.
+                            <% } %>
+                        </p>
+                    </div>
+                    <div class="col-md-4 text-md-end">
+                        <div class="text-muted small">
+                            <i class="fas fa-calendar me-1"></i>
+                            <%= new Date().toLocaleDateString('en-IN', { 
+                                weekday: 'long', 
+                                year: 'numeric', 
+                                month: 'long', 
+                                day: 'numeric' 
+                            }) %>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Quick Stats -->
+            <div class="row g-4 mb-4">
+                <div class="col-md-3">
+                    <div class="paavai-card p-3 text-center">
+                        <i class="fas fa-comments fa-2x text-paavai-primary mb-2"></i>
+                        <h4 class="fw-bold text-paavai-primary mb-1">0</h4>
+                        <small class="text-muted">
+                            <% if (user.role === 'student') { %>Pending Feedback<% } else { %>Active Cycles<% } %>
+                        </small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="paavai-card p-3 text-center">
+                        <i class="fas fa-check-circle fa-2x text-paavai-accent mb-2"></i>
+                        <h4 class="fw-bold text-paavai-accent mb-1">0</h4>
+                        <small class="text-muted">
+                            <% if (user.role === 'student') { %>Completed<% } else { %>Total Responses<% } %>
+                        </small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="paavai-card p-3 text-center">
+                        <i class="fas fa-book fa-2x text-paavai-secondary mb-2"></i>
+                        <h4 class="fw-bold text-paavai-secondary mb-1">0</h4>
+                        <small class="text-muted">
+                            <% if (user.role === 'student') { %>Enrolled Courses<% } else { %>Assigned Courses<% } %>
+                        </small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="paavai-card p-3 text-center">
+                        <i class="fas fa-star fa-2x text-warning mb-2"></i>
+                        <h4 class="fw-bold text-warning mb-1">0.0</h4>
+                        <small class="text-muted">Average Rating</small>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Recent Activity -->
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <div class="paavai-card p-4">
+                        <h5 class="fw-bold mb-3">
+                            <i class="fas fa-clock me-2 text-paavai-primary"></i>
+                            Recent Activity
+                        </h5>
+                        
+                        <div class="text-center py-5 text-muted">
+                            <i class="fas fa-inbox fa-3x mb-3 opacity-50"></i>
+                            <p class="mb-0">No recent activity found.</p>
+                            <small>Your recent actions will appear here.</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-lg-4">
+                    <div class="paavai-card p-4">
+                        <h5 class="fw-bold mb-3">
+                            <i class="fas fa-bell me-2 text-paavai-secondary"></i>
+                            Notifications
+                        </h5>
+                        
+                        <div class="text-center py-4 text-muted">
+                            <i class="fas fa-bell-slash fa-2x mb-3 opacity-50"></i>
+                            <p class="mb-0 small">No new notifications.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Quick Actions -->
+            <div class="paavai-card p-4 mt-4">
+                <h5 class="fw-bold mb-3">
+                    <i class="fas fa-bolt me-2 text-paavai-primary"></i>
+                    Quick Actions
+                </h5>
+                
+                <div class="row g-3">
+                    <% if (user.role === 'student') { %>
+                        <div class="col-md-4">
+                            <a href="/feedback" class="btn btn-outline-primary w-100 p-3">
+                                <i class="fas fa-comment fa-2x mb-2 d-block"></i>
+                                Submit Feedback
+                            </a>
+                        </div>
+                        <div class="col-md-4">
+                            <a href="/feedback/status" class="btn btn-outline-secondary w-100 p-3">
+                                <i class="fas fa-list-check fa-2x mb-2 d-block"></i>
+                                Check Status
+                            </a>
+                        </div>
+                    <% } else if (user.role === 'faculty') { %>
+                        <div class="col-md-4">
+                            <a href="/reports/my-feedback" class="btn btn-outline-primary w-100 p-3">
+                                <i class="fas fa-chart-bar fa-2x mb-2 d-block"></i>
+                                View Reports
+                            </a>
+                        </div>
+                        <div class="col-md-4">
+                            <a href="/courses" class="btn btn-outline-secondary w-100 p-3">
+                                <i class="fas fa-book fa-2x mb-2 d-block"></i>
+                                My Courses
+                            </a>
+                        </div>
+                    <% } else { %>
+                        <div class="col-md-3">
+                            <a href="/admin/cycles/create" class="btn btn-outline-primary w-100 p-3">
+                                <i class="fas fa-plus fa-2x mb-2 d-block"></i>
+                                New Cycle
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="/admin/reports" class="btn btn-outline-secondary w-100 p-3">
+                                <i class="fas fa-chart-line fa-2x mb-2 d-block"></i>
+                                Analytics
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="/admin/users" class="btn btn-outline-success w-100 p-3">
+                                <i class="fas fa-users fa-2x mb-2 d-block"></i>
+                                Manage Users
+                            </a>
+                        </div>
+                    <% } %>
+                    
+                    <div class="col-md-3">
+                        <a href="/help" class="btn btn-outline-info w-100 p-3">
+                            <i class="fas fa-question-circle fa-2x mb-2 d-block"></i>
+                            Get Help
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Load dashboard data
+    loadDashboardData();
+    
+    // Auto-refresh every 5 minutes
+    setInterval(loadDashboardData, 5 * 60 * 1000);
+});
+
+async function loadDashboardData() {
+    try {
+        const userRole = '<%= user.role %>';
+        const response = await fetch(`/api/${userRole}/dashboard`, {
+            credentials: 'include'
+        });
+        
+        if (response.ok) {
+            const data = await response.json();
+            updateDashboardStats(data);
+        }
+    } catch (error) {
+        console.error('Error loading dashboard data:', error);
+    }
+}
+
+function updateDashboardStats(data) {
+    // Update statistics based on the response
+    // This will be implemented as we build the API endpoints
+    console.log('Dashboard data:', data);
+}
+</script>

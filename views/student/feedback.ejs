@@ -1,0 +1,564 @@
+<%- include('../partials/header') %>
+
+<div class="container-fluid">
+  <div class="row">
+    <!-- Main Content -->
+    <div class="col-12">
+      <div class="main-content">
+        <!-- Page Header -->
+        <div class="mb-4">
+          <h1 class="h3 mb-1">Submit Feedback</h1>
+          <p class="text-muted">Provide your valuable feedback for courses and faculty</p>
+        </div>
+
+        <!-- Active Cycles -->
+        <div class="row mb-4" id="activeCyclesContainer">
+          <!-- Cycles will be loaded here -->
+        </div>
+
+        <!-- Course Selection -->
+        <div class="card mb-4" id="courseSelectionCard" style="display: none;">
+          <div class="card-header">
+            <h5 class="mb-0">Select Course to Evaluate</h5>
+          </div>
+          <div class="card-body">
+            <div class="row" id="coursesContainer">
+              <!-- Courses will be loaded here -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Feedback Form -->
+        <div class="card" id="feedbackFormCard" style="display: none;">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <div>
+              <h5 class="mb-1" id="courseTitle">Course Feedback</h5>
+              <small class="text-muted" id="courseDetails"></small>
+            </div>
+            <button class="btn btn-outline-secondary btn-sm" onclick="backToCourses()">
+              <i class="fas fa-arrow-left me-1"></i>Back to Courses
+            </button>
+          </div>
+          <div class="card-body">
+            <form id="feedbackForm">
+              <input type="hidden" id="cycleId" name="cycle_id">
+              <input type="hidden" id="courseId" name="course_id">
+              
+              <div id="questionsContainer">
+                <!-- Questions will be loaded here -->
+              </div>
+              
+              <div class="text-center mt-4">
+                <button type="button" class="btn btn-secondary me-2" onclick="backToCourses()">Cancel</button>
+                <button type="submit" class="btn btn-primary">
+                  <span class="spinner-border spinner-border-sm me-2" style="display: none;" id="submitSpinner"></span>
+                  Submit Feedback
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Feedback History -->
+        <div class="card mt-4">
+          <div class="card-header">
+            <h5 class="mb-0">Your Feedback History</h5>
+          </div>
+          <div class="card-body">
+            <div id="historyContainer">
+              <div class="text-center py-4">
+                <div class="spinner-border text-primary" role="status">
+                  <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2 text-muted">Loading feedback history...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentCycle = null;
+let currentCourse = null;
+let questions = [];
+
+// Initialize page
+document.addEventListener('DOMContentLoaded', function() {
+  loadActiveCycles();
+  loadFeedbackHistory();
+  
+  // Setup form submission
+  document.getElementById('feedbackForm').addEventListener('submit', handleFeedbackSubmit);
+});
+
+// Load active feedback cycles
+async function loadActiveCycles() {
+  try {
+    const response = await fetch('/api/student/feedback/cycles');
+    const result = await response.json();
+    
+    if (result.success) {
+      renderActiveCycles(result.data);
+    } else {
+      showAlert('Error loading active cycles: ' + result.message, 'danger');
+    }
+  } catch (error) {
+    console.error('Error loading active cycles:', error);
+    showAlert('Error loading active cycles', 'danger');
+  }
+}
+
+// Render active cycles
+function renderActiveCycles(cycles) {
+  const container = document.getElementById('activeCyclesContainer');
+  
+  if (cycles.length === 0) {
+    container.innerHTML = `
+      <div class="col-12">
+        <div class="alert alert-info">
+          <i class="fas fa-info-circle me-2"></i>
+          No active feedback cycles available at this time.
+        </div>
+      </div>
+    `;
+    return;
+  }
+  
+  container.innerHTML = cycles.map(cycle => `
+    <div class="col-md-6 col-lg-4 mb-3">
+      <div class="card h-100 ${cycle.is_completed ? 'border-success' : 'border-primary'}">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <h6 class="card-title mb-0">${escapeHtml(cycle.name)}</h6>
+            ${cycle.is_completed ? '<span class="badge bg-success">Completed</span>' : '<span class="badge bg-primary">Pending</span>'}
+          </div>
+          <p class="card-text small text-muted mb-2">${escapeHtml(cycle.description || 'No description available')}</p>
+          <div class="small mb-3">
+            <div><strong>Academic Year:</strong> ${cycle.academic_year}</div>
+            <div><strong>Semester:</strong> ${cycle.semester}</div>
+            <div><strong>Questions:</strong> ${cycle.question_count}</div>
+            <div><strong>Ends:</strong> ${formatDate(cycle.end_date)}</div>
+          </div>
+          <button class="btn ${cycle.is_completed ? 'btn-outline-success' : 'btn-primary'} btn-sm w-100" 
+                  onclick="selectCycle(${cycle.id})" 
+                  ${cycle.is_completed ? 'disabled' : ''}>
+            ${cycle.is_completed ? 'Feedback Completed' : 'Start Feedback'}
+          </button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// Select a feedback cycle
+async function selectCycle(cycleId) {
+  try {
+    const response = await fetch(`/api/student/feedback/courses?cycle_id=${cycleId}`);
+    const result = await response.json();
+    
+    if (result.success) {
+      currentCycle = result.data.cycle;
+      renderCourses(result.data.courses);
+      
+      // Show course selection
+      document.getElementById('courseSelectionCard').style.display = 'block';
+      document.getElementById('courseSelectionCard').scrollIntoView({ behavior: 'smooth' });
+    } else {
+      showAlert('Error loading courses: ' + result.message, 'danger');
+    }
+  } catch (error) {
+    console.error('Error loading courses:', error);
+    showAlert('Error loading courses', 'danger');
+  }
+}
+
+// Render courses for feedback
+function renderCourses(courses) {
+  const container = document.getElementById('coursesContainer');
+  
+  if (courses.length === 0) {
+    container.innerHTML = `
+      <div class="col-12">
+        <div class="alert alert-warning">
+          <i class="fas fa-exclamation-triangle me-2"></i>
+          No enrolled courses found for this feedback cycle.
+        </div>
+      </div>
+    `;
+    return;
+  }
+  
+  container.innerHTML = courses.map(course => `
+    <div class="col-md-6 col-lg-4 mb-3">
+      <div class="card h-100 ${course.feedback_submitted ? 'border-success' : 'border-secondary'}">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <h6 class="card-title mb-0">${escapeHtml(course.name)}</h6>
+            ${course.feedback_submitted ? '<span class="badge bg-success">Submitted</span>' : '<span class="badge bg-warning">Pending</span>'}
+          </div>
+          <div class="small mb-3">
+            <div><strong>Code:</strong> ${course.code}</div>
+            <div><strong>Credits:</strong> ${course.credits}</div>
+            <div><strong>Department:</strong> ${escapeHtml(course.department_name)}</div>
+            <div><strong>Faculty:</strong> ${escapeHtml(course.faculty_name || 'Not assigned')}</div>
+          </div>
+          <button class="btn ${course.feedback_submitted ? 'btn-outline-success' : 'btn-primary'} btn-sm w-100" 
+                  onclick="selectCourse(${course.id})" 
+                  ${course.feedback_submitted ? 'disabled' : ''}>
+            ${course.feedback_submitted ? 'Feedback Submitted' : 'Give Feedback'}
+          </button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// Select a course for feedback
+async function selectCourse(courseId) {
+  try {
+    const response = await fetch(`/api/student/feedback/form?cycle_id=${currentCycle.id}&course_id=${courseId}`);
+    const result = await response.json();
+    
+    if (result.success) {
+      currentCourse = result.data.enrollment;
+      questions = result.data.questions;
+      
+      // Update form
+      document.getElementById('cycleId').value = currentCycle.id;
+      document.getElementById('courseId').value = courseId;
+      
+      // Update headers
+      document.getElementById('courseTitle').textContent = `${currentCourse.course_name} Feedback`;
+      document.getElementById('courseDetails').textContent = `${currentCourse.course_code} | Faculty: ${currentCourse.faculty_name}`;
+      
+      // Render questions
+      renderQuestions(questions);
+      
+      // Show form
+      document.getElementById('feedbackFormCard').style.display = 'block';
+      document.getElementById('feedbackFormCard').scrollIntoView({ behavior: 'smooth' });
+    } else {
+      showAlert('Error loading feedback form: ' + result.message, 'danger');
+    }
+  } catch (error) {
+    console.error('Error loading feedback form:', error);
+    showAlert('Error loading feedback form', 'danger');
+  }
+}
+
+// Render feedback questions
+function renderQuestions(questions) {
+  const container = document.getElementById('questionsContainer');
+  
+  // Group questions by category
+  const groupedQuestions = questions.reduce((groups, question) => {
+    const category = question.category || 'General';
+    if (!groups[category]) {
+      groups[category] = [];
+    }
+    groups[category].push(question);
+    return groups;
+  }, {});
+  
+  container.innerHTML = Object.entries(groupedQuestions).map(([category, categoryQuestions]) => `
+    <div class="mb-4">
+      <h6 class="text-primary border-bottom pb-2 mb-3">${escapeHtml(category)}</h6>
+      ${categoryQuestions.map((question, index) => renderQuestion(question, index)).join('')}
+    </div>
+  `).join('');
+}
+
+// Render individual question
+function renderQuestion(question, index) {
+  const questionId = question.id;
+  const isRequired = question.is_required;
+  
+  let inputHtml = '';
+  
+  switch (question.question_type) {
+    case 'likert_5':
+      inputHtml = `
+        <div class="btn-group w-100" role="group" data-bs-toggle="buttons">
+          ${[1, 2, 3, 4, 5].map(value => `
+            <input type="radio" class="btn-check" name="question_${questionId}" id="q${questionId}_${value}" value="${value}" ${isRequired ? 'required' : ''}>
+            <label class="btn btn-outline-primary" for="q${questionId}_${value}">${value}</label>
+          `).join('')}
+        </div>
+        <div class="d-flex justify-content-between mt-1">
+          <small class="text-muted">Strongly Disagree</small>
+          <small class="text-muted">Strongly Agree</small>
+        </div>
+      `;
+      break;
+      
+    case 'likert_7':
+      inputHtml = `
+        <div class="btn-group w-100" role="group" data-bs-toggle="buttons">
+          ${[1, 2, 3, 4, 5, 6, 7].map(value => `
+            <input type="radio" class="btn-check" name="question_${questionId}" id="q${questionId}_${value}" value="${value}" ${isRequired ? 'required' : ''}>
+            <label class="btn btn-outline-primary" for="q${questionId}_${value}">${value}</label>
+          `).join('')}
+        </div>
+        <div class="d-flex justify-content-between mt-1">
+          <small class="text-muted">Strongly Disagree</small>
+          <small class="text-muted">Strongly Agree</small>
+        </div>
+      `;
+      break;
+      
+    case 'rating_10':
+      inputHtml = `
+        <div class="row">
+          ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(value => `
+            <div class="col">
+              <input type="radio" class="btn-check" name="question_${questionId}" id="q${questionId}_${value}" value="${value}" ${isRequired ? 'required' : ''}>
+              <label class="btn btn-outline-primary btn-sm w-100" for="q${questionId}_${value}">${value}</label>
+            </div>
+          `).join('')}
+        </div>
+        <div class="d-flex justify-content-between mt-1">
+          <small class="text-muted">Poor (1)</small>
+          <small class="text-muted">Excellent (10)</small>
+        </div>
+      `;
+      break;
+      
+    case 'multiple_choice':
+      if (question.options && question.options.length > 0) {
+        inputHtml = question.options.map((option, optIndex) => `
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="question_${questionId}" id="q${questionId}_opt${optIndex}" value="${escapeHtml(option)}" ${isRequired ? 'required' : ''}>
+            <label class="form-check-label" for="q${questionId}_opt${optIndex}">
+              ${escapeHtml(option)}
+            </label>
+          </div>
+        `).join('');
+      }
+      break;
+      
+    case 'text':
+      inputHtml = `
+        <textarea class="form-control" name="question_${questionId}" rows="3" 
+                  placeholder="Enter your response..." ${isRequired ? 'required' : ''}></textarea>
+      `;
+      break;
+  }
+  
+  return `
+    <div class="mb-4 p-3 border rounded">
+      <div class="mb-3">
+        <label class="form-label fw-medium">
+          ${escapeHtml(question.question_text)}
+          ${isRequired ? '<span class="text-danger">*</span>' : ''}
+        </label>
+        ${question.question_type !== 'text' ? '<div class="mt-2">' + inputHtml + '</div>' : inputHtml}
+      </div>
+    </div>
+  `;
+}
+
+// Handle feedback form submission
+async function handleFeedbackSubmit(e) {
+  e.preventDefault();
+  
+  const submitBtn = e.target.querySelector('button[type="submit"]');
+  const spinner = document.getElementById('submitSpinner');
+  
+  try {
+    spinner.style.display = 'inline-block';
+    submitBtn.disabled = true;
+    
+    // Collect responses
+    const responses = [];
+    
+    questions.forEach(question => {
+      const questionId = question.id;
+      let responseValue = null;
+      
+      if (question.question_type === 'text') {
+        const textarea = document.querySelector(`textarea[name="question_${questionId}"]`);
+        responseValue = textarea ? textarea.value.trim() : '';
+      } else {
+        const checkedInput = document.querySelector(`input[name="question_${questionId}"]:checked`);
+        responseValue = checkedInput ? checkedInput.value : '';
+      }
+      
+      // Only include responses that have values
+      if (responseValue) {
+        responses.push({
+          question_id: questionId,
+          response_value: responseValue
+        });
+      } else if (question.is_required) {
+        throw new Error(`Please answer the required question: ${question.question_text}`);
+      }
+    });
+    
+    if (responses.length === 0) {
+      throw new Error('Please answer at least one question before submitting.');
+    }
+    
+    // Submit feedback
+    const response = await fetch('/api/student/feedback/submit', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        cycle_id: parseInt(document.getElementById('cycleId').value),
+        course_id: parseInt(document.getElementById('courseId').value),
+        responses: responses
+      })
+    });
+    
+    const result = await response.json();
+    
+    if (result.success) {
+      showAlert('Feedback submitted successfully! Thank you for your input.', 'success');
+      
+      // Reset and hide form
+      document.getElementById('feedbackForm').reset();
+      document.getElementById('feedbackFormCard').style.display = 'none';
+      document.getElementById('courseSelectionCard').style.display = 'none';
+      
+      // Reload cycles and history
+      loadActiveCycles();
+      loadFeedbackHistory();
+      
+      // Scroll to top
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      showAlert('Error submitting feedback: ' + result.message, 'danger');
+    }
+  } catch (error) {
+    console.error('Error submitting feedback:', error);
+    showAlert('Error: ' + error.message, 'danger');
+  } finally {
+    spinner.style.display = 'none';
+    submitBtn.disabled = false;
+  }
+}
+
+// Back to courses
+function backToCourses() {
+  document.getElementById('feedbackFormCard').style.display = 'none';
+  document.getElementById('courseSelectionCard').scrollIntoView({ behavior: 'smooth' });
+}
+
+// Load feedback history
+async function loadFeedbackHistory() {
+  try {
+    const response = await fetch('/api/student/feedback/history');
+    const result = await response.json();
+    
+    if (result.success) {
+      renderFeedbackHistory(result.data.submissions);
+    } else {
+      showAlert('Error loading feedback history: ' + result.message, 'danger');
+    }
+  } catch (error) {
+    console.error('Error loading feedback history:', error);
+    const container = document.getElementById('historyContainer');
+    container.innerHTML = `
+      <div class="alert alert-danger">
+        <i class="fas fa-exclamation-triangle me-2"></i>
+        Error loading feedback history
+      </div>
+    `;
+  }
+}
+
+// Render feedback history
+function renderFeedbackHistory(submissions) {
+  const container = document.getElementById('historyContainer');
+  
+  if (submissions.length === 0) {
+    container.innerHTML = `
+      <div class="text-center py-4 text-muted">
+        <i class="fas fa-inbox fa-3x mb-3"></i>
+        <p>No feedback submissions yet</p>
+        <small>Your feedback history will appear here after you submit feedback</small>
+      </div>
+    `;
+    return;
+  }
+  
+  container.innerHTML = `
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead>
+          <tr>
+            <th>Cycle</th>
+            <th>Course</th>
+            <th>Faculty</th>
+            <th>Submitted</th>
+            <th>Responses</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${submissions.map(submission => `
+            <tr>
+              <td>
+                <div class="fw-medium">${escapeHtml(submission.cycle_name)}</div>
+                <small class="text-muted">${submission.academic_year} - Semester ${submission.semester}</small>
+              </td>
+              <td>
+                <div class="fw-medium">${escapeHtml(submission.course_name)}</div>
+                <small class="text-muted">${submission.course_code}</small>
+              </td>
+              <td>${escapeHtml(submission.faculty_name || 'N/A')}</td>
+              <td>${formatDateTime(submission.submitted_at)}</td>
+              <td><span class="badge bg-primary">${submission.response_count} responses</span></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+// Utility functions
+function formatDate(dateString) {
+  return new Date(dateString).toLocaleDateString();
+}
+
+function formatDateTime(dateString) {
+  return new Date(dateString).toLocaleString();
+}
+
+function escapeHtml(text) {
+  const map = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;'
+  };
+  return text.replace(/[&<>"']/g, function(m) { return map[m]; });
+}
+
+function showAlert(message, type = 'info') {
+  // Create and show alert
+  const alertDiv = document.createElement('div');
+  alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed top-0 end-0 m-3`;
+  alertDiv.style.zIndex = '9999';
+  alertDiv.innerHTML = `
+    ${message}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  `;
+  
+  document.body.appendChild(alertDiv);
+  
+  // Auto remove after 5 seconds
+  setTimeout(() => {
+    if (alertDiv.parentNode) {
+      alertDiv.remove();
+    }
+  }, 5000);
+}
+</script>
+
+<%- include('../partials/footer') %>

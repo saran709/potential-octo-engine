@@ -1,0 +1,182 @@
+<div class="container-fluid vh-100 d-flex align-items-center" style="background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);">
+    <div class="row w-100 justify-content-center">
+        <div class="col-lg-10">
+            <div class="row g-0 paavai-card overflow-hidden" style="min-height: 600px;">
+                <!-- Left Panel - Branding -->
+                <div class="col-lg-6 bg-paavai-primary text-white p-5 d-flex flex-column justify-content-center">
+                    <div class="text-center mb-4">
+                        <img src="/images/paavai-logo-white.png" alt="Paavai Logo" class="mb-4" style="height: 80px;">
+                        <h2 class="fw-bold mb-3">Welcome Back!</h2>
+                        <p class="lead opacity-75">
+                            Sign in to access the Paavai Feedback Management System
+                        </p>
+                    </div>
+                    
+                    <div class="mt-auto">
+                        <div class="row text-center">
+                            <div class="col-4">
+                                <i class="fas fa-university fa-2x mb-2 opacity-75"></i>
+                                <div class="small">Multi-Institution</div>
+                            </div>
+                            <div class="col-4">
+                                <i class="fas fa-shield-alt fa-2x mb-2 opacity-75"></i>
+                                <div class="small">Secure</div>
+                            </div>
+                            <div class="col-4">
+                                <i class="fas fa-chart-line fa-2x mb-2 opacity-75"></i>
+                                <div class="small">Analytics</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Right Panel - Login Form -->
+                <div class="col-lg-6 p-5 d-flex flex-column justify-content-center">
+                    <div class="mx-auto" style="max-width: 400px; width: 100%;">
+                        <h3 class="fw-bold text-paavai-primary mb-4 text-center">Sign In</h3>
+                        
+                        <!-- Error Alert -->
+                        <% if (typeof error !== 'undefined' && error) { %>
+                            <div class="alert alert-danger alert-custom" role="alert">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                <%= error %>
+                            </div>
+                        <% } %>
+                        
+                        <!-- Login Form -->
+                        <form id="loginForm" novalidate>
+                            <div class="mb-3">
+                                <label for="email" class="form-label fw-semibold">Email Address</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-envelope text-paavai-primary"></i>
+                                    </span>
+                                    <input type="email" class="form-control" id="email" name="email" 
+                                           placeholder="Enter your email" required>
+                                </div>
+                                <div class="invalid-feedback">
+                                    Please provide a valid email address.
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="password" class="form-label fw-semibold">Password</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-lock text-paavai-primary"></i>
+                                    </span>
+                                    <input type="password" class="form-control" id="password" name="password" 
+                                           placeholder="Enter your password" required>
+                                    <button type="button" class="btn btn-outline-secondary" id="togglePassword">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                                <div class="invalid-feedback">
+                                    Password is required.
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3 form-check">
+                                <input type="checkbox" class="form-check-input" id="rememberMe" name="remember_me">
+                                <label class="form-check-label" for="rememberMe">
+                                    Remember me for 30 days
+                                </label>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-paavai-primary w-100 mb-3" id="loginBtn">
+                                <span class="btn-text">
+                                    <i class="fas fa-sign-in-alt me-2"></i>Sign In
+                                </span>
+                                <span class="btn-loading d-none">
+                                    <i class="fas fa-spinner fa-spin me-2"></i>Signing In...
+                                </span>
+                            </button>
+                        </form>
+                        
+                        <div class="text-center">
+                            <a href="/forgot-password" class="text-decoration-none text-paavai-primary">
+                                Forgot your password?
+                            </a>
+                        </div>
+                        
+                        <!-- Sample Credentials -->
+                        <div class="mt-4 p-3 bg-light rounded">
+                            <h6 class="fw-bold mb-2">Sample Credentials:</h6>
+                            <small class="d-block mb-1"><strong>Admin:</strong> admin@paavai.edu.in / admin123</small>
+                            <small class="d-block mb-1"><strong>Faculty:</strong> raj.kumar@paavai.edu.in / faculty123</small>
+                            <small class="d-block"><strong>Student:</strong> student1@paavai.edu.in / student123</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const loginForm = document.getElementById('loginForm');
+    const togglePassword = document.getElementById('togglePassword');
+    const passwordInput = document.getElementById('password');
+    const loginBtn = document.getElementById('loginBtn');
+    
+    // Toggle password visibility
+    togglePassword.addEventListener('click', function() {
+        const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+        passwordInput.setAttribute('type', type);
+        
+        const icon = this.querySelector('i');
+        icon.classList.toggle('fa-eye');
+        icon.classList.toggle('fa-eye-slash');
+    });
+    
+    // Handle form submission
+    loginForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        // Validate form
+        if (!loginForm.checkValidity()) {
+            loginForm.classList.add('was-validated');
+            return;
+        }
+        
+        // Show loading state
+        loginBtn.disabled = true;
+        loginBtn.querySelector('.btn-text').classList.add('d-none');
+        loginBtn.querySelector('.btn-loading').classList.remove('d-none');
+        
+        try {
+            const formData = new FormData(loginForm);
+            const data = Object.fromEntries(formData);
+            
+            const response = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(data),
+                credentials: 'include'
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                showAlert('Login successful! Redirecting...', 'success');
+                setTimeout(() => {
+                    window.location.href = '/dashboard';
+                }, 1500);
+            } else {
+                showAlert(result.message || 'Login failed. Please try again.', 'danger');
+            }
+        } catch (error) {
+            console.error('Login error:', error);
+            showAlert('An error occurred. Please try again.', 'danger');
+        } finally {
+            // Reset button state
+            loginBtn.disabled = false;
+            loginBtn.querySelector('.btn-text').classList.remove('d-none');
+            loginBtn.querySelector('.btn-loading').classList.add('d-none');
+        }
+    });
+});
+</script>

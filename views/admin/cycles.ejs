@@ -1,0 +1,934 @@
+<div class="container-fluid py-4">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-lg-3 col-md-4 mb-4">
+            <%- include('../partials/admin-sidebar') %>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="col-lg-9 col-md-8">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2 class="fw-bold text-paavai-primary mb-1">Feedback Cycles</h2>
+                    <p class="text-muted mb-0">Manage and monitor feedback collection periods</p>
+                </div>
+                <button class="btn btn-paavai-primary" onclick="showCreateCycleModal()">
+                    <i class="fas fa-plus me-2"></i>Create New Cycle
+                </button>
+            </div>
+
+            <!-- Filters -->
+            <div class="paavai-card p-3 mb-4">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <select class="form-select" id="statusFilter" onchange="filterCycles()">
+                            <option value="">All Statuses</option>
+                            <option value="draft">Draft</option>
+                            <option value="active">Active</option>
+                            <option value="closed">Closed</option>
+                            <option value="archived">Archived</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select class="form-select" id="academicYearFilter" onchange="filterCycles()">
+                            <option value="">All Academic Years</option>
+                            <option value="2024-25">2024-25</option>
+                            <option value="2023-24">2023-24</option>
+                            <option value="2022-23">2022-23</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select class="form-select" id="semesterFilter" onchange="filterCycles()">
+                            <option value="">All Semesters</option>
+                            <option value="1">Semester 1</option>
+                            <option value="2">Semester 2</option>
+                            <option value="3">Semester 3</option>
+                            <option value="4">Semester 4</option>
+                            <option value="5">Semester 5</option>
+                            <option value="6">Semester 6</option>
+                            <option value="7">Semester 7</option>
+                            <option value="8">Semester 8</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-secondary w-100" onclick="resetFilters()">
+                            <i class="fas fa-refresh me-2"></i>Reset
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cycles List -->
+            <div id="cyclesContainer">
+                <!-- Cycles will be loaded here -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create/Edit Cycle Modal -->
+<div class="modal fade" id="cycleModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="cycleModalTitle">Create Feedback Cycle</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="cycleForm">
+                    <input type="hidden" id="cycleId" name="cycleId">
+                    
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label for="title" class="form-label">Cycle Title *</label>
+                            <input type="text" class="form-control" id="title" name="title" required
+                                   placeholder="e.g., End Semester Feedback 2024-25">
+                        </div>
+                        
+                        <div class="col-12">
+                            <label for="description" class="form-label">Description</label>
+                            <textarea class="form-control" id="description" name="description" rows="3"
+                                      placeholder="Brief description of the feedback cycle"></textarea>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label for="academic_year" class="form-label">Academic Year *</label>
+                            <select class="form-select" id="academic_year" name="academic_year" required>
+                                <option value="">Select Academic Year</option>
+                                <option value="2024-25">2024-25</option>
+                                <option value="2025-26">2025-26</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label for="semester" class="form-label">Semester *</label>
+                            <select class="form-select" id="semester" name="semester" required>
+                                <option value="">Select Semester</option>
+                                <option value="1">Semester 1</option>
+                                <option value="2">Semester 2</option>
+                                <option value="3">Semester 3</option>
+                                <option value="4">Semester 4</option>
+                                <option value="5">Semester 5</option>
+                                <option value="6">Semester 6</option>
+                                <option value="7">Semester 7</option>
+                                <option value="8">Semester 8</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label for="start_date" class="form-label">Start Date *</label>
+                            <input type="datetime-local" class="form-control" id="start_date" name="start_date" required>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label for="end_date" class="form-label">End Date *</label>
+                            <input type="datetime-local" class="form-control" id="end_date" name="end_date" required>
+                        </div>
+                        
+                        <div class="col-12">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="allow_anonymous" name="allow_anonymous" checked>
+                                        <label class="form-check-label" for="allow_anonymous">
+                                            Allow Anonymous Feedback
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="reminder_enabled" name="reminder_enabled" checked>
+                                        <label class="form-check-label" for="reminder_enabled">
+                                            Enable Reminders
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="reminder_days_before" class="form-label">Reminder Days</label>
+                                    <input type="number" class="form-control" id="reminder_days_before" 
+                                           name="reminder_days_before" value="3" min="1" max="30">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-12">
+                            <label class="form-label">Target Departments (Optional)</label>
+                            <div id="departmentsContainer">
+                                <!-- Department checkboxes will be loaded here -->
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-paavai-primary" onclick="saveCycle()">
+                    <span class="btn-text">Save Cycle</span>
+                    <span class="btn-loading d-none">
+                        <i class="fas fa-spinner fa-spin me-2"></i>Saving...
+                    </span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Cycle Statistics Modal -->
+<div class="modal fade" id="statisticsModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Cycle Statistics</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="statisticsContent">
+                    <!-- Statistics will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentCycles = [];
+let departments = [];
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadDepartments();
+    loadFeedbackCycles();
+});
+
+// Load departments for the dropdown
+async function loadDepartments() {
+    try {
+        const response = await App.api.get('/admin/departments');
+        if (response.success) {
+            departments = response.data;
+            updateDepartmentsContainer();
+        }
+    } catch (error) {
+        console.error('Error loading departments:', error);
+    }
+}
+
+// Update departments container
+function updateDepartmentsContainer() {
+    const container = document.getElementById('departmentsContainer');
+    container.innerHTML = departments.map(dept => `
+        <div class="form-check form-check-inline">
+            <input class="form-check-input" type="checkbox" id="dept_${dept.id}" 
+                   name="department_ids" value="${dept.id}">
+            <label class="form-check-label" for="dept_${dept.id}">
+                ${dept.name}
+            </label>
+        </div>
+    `).join('');
+}
+
+// Load feedback cycles
+async function loadFeedbackCycles() {
+    try {
+        const filters = {
+            status: document.getElementById('statusFilter').value,
+            academic_year: document.getElementById('academicYearFilter').value,
+            semester: document.getElementById('semesterFilter').value
+        };
+
+        const response = await App.api.get('/admin/cycles', filters);
+        if (response.success) {
+            currentCycles = response.data;
+            renderCycles();
+        }
+    } catch (error) {
+        console.error('Error loading cycles:', error);
+        App.utils.showAlert('Error loading feedback cycles', 'danger');
+    }
+}
+
+// Render cycles list
+function renderCycles() {
+    const container = document.getElementById('cyclesContainer');
+    
+    if (currentCycles.length === 0) {
+        container.innerHTML = `
+            <div class="paavai-card p-5 text-center">
+                <i class="fas fa-cycle fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">No feedback cycles found</h5>
+                <p class="text-muted">Create a new feedback cycle to get started.</p>
+                <button class="btn btn-paavai-primary" onclick="showCreateCycleModal()">
+                    <i class="fas fa-plus me-2"></i>Create First Cycle
+                </button>
+            </div>
+        `;
+        return;
+    }
+    
+    container.innerHTML = currentCycles.map(cycle => {
+        const statusClass = getStatusClass(cycle.status);
+        const startDate = new Date(cycle.start_date);
+        const endDate = new Date(cycle.end_date);
+        const now = new Date();
+        
+        let dateStatus = '';
+        if (cycle.status === 'active') {
+            if (now < startDate) {
+                dateStatus = '<span class="badge bg-info">Starts Soon</span>';
+            } else if (now > endDate) {
+                dateStatus = '<span class="badge bg-warning">Overdue</span>';
+            } else {
+                dateStatus = '<span class="badge bg-success">In Progress</span>';
+            }
+        }
+        
+        return `
+            <div class="paavai-card p-4 mb-3">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <div class="d-flex align-items-center mb-2">
+                            <h5 class="fw-bold mb-0 me-3">${cycle.title}</h5>
+                            <span class="badge ${statusClass} me-2">${cycle.status.charAt(0).toUpperCase() + cycle.status.slice(1)}</span>
+                            ${dateStatus}
+                        </div>
+                        <p class="text-muted mb-2">${cycle.description || 'No description provided'}</p>
+                        <div class="row text-sm">
+                            <div class="col-md-6">
+                                <small class="text-muted">
+                                    <i class="fas fa-calendar me-1"></i>
+                                    ${App.utils.formatDate(cycle.start_date)} - ${App.utils.formatDate(cycle.end_date)}
+                                </small>
+                            </div>
+                            <div class="col-md-6">
+                                <small class="text-muted">
+                                    <i class="fas fa-graduation-cap me-1"></i>
+                                    ${cycle.academic_year} - Semester ${cycle.semester}
+                                </small>
+                            </div>
+                        </div>
+                        <div class="row text-sm mt-1">
+                            <div class="col-md-6">
+                                <small class="text-muted">
+                                    <i class="fas fa-users me-1"></i>
+                                    ${cycle.total_submissions || 0} submissions from ${cycle.total_students || 0} students
+                                </small>
+                            </div>
+                            <div class="col-md-6">
+                                <small class="text-muted">
+                                    <i class="fas fa-user me-1"></i>
+                                    Created by ${cycle.created_by_name} ${cycle.created_by_lastname}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-md-end">
+                        <div class="btn-group" role="group">
+                            <button class="btn btn-outline-info btn-sm" onclick="showStatistics(${cycle.id})" title="View Statistics">
+                                <i class="fas fa-chart-bar"></i>
+                            </button>
+                            <button class="btn btn-outline-secondary btn-sm" onclick="manageQuestions(${cycle.id})" title="Manage Questions">
+                                <i class="fas fa-question-circle"></i>
+                            </button>
+                            <button class="btn btn-outline-primary btn-sm" onclick="editCycle(${cycle.id})" title="Edit Cycle">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            ${getStatusButtons(cycle)}
+                            <button class="btn btn-outline-danger btn-sm" onclick="deleteCycle(${cycle.id})" title="Delete Cycle">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+// Get status CSS class
+function getStatusClass(status) {
+    const classes = {
+        draft: 'bg-secondary',
+        active: 'bg-success',
+        closed: 'bg-warning',
+        archived: 'bg-dark'
+    };
+    return classes[status] || 'bg-secondary';
+}
+
+// Get status action buttons
+function getStatusButtons(cycle) {
+    const buttons = [];
+    
+    if (cycle.status === 'draft') {
+        buttons.push(`
+            <button class="btn btn-outline-success btn-sm" onclick="changeStatus(${cycle.id}, 'active')" title="Activate Cycle">
+                <i class="fas fa-play"></i>
+            </button>
+        `);
+    } else if (cycle.status === 'active') {
+        buttons.push(`
+            <button class="btn btn-outline-warning btn-sm" onclick="changeStatus(${cycle.id}, 'closed')" title="Close Cycle">
+                <i class="fas fa-stop"></i>
+            </button>
+        `);
+    } else if (cycle.status === 'closed') {
+        buttons.push(`
+            <button class="btn btn-outline-dark btn-sm" onclick="changeStatus(${cycle.id}, 'archived')" title="Archive Cycle">
+                <i class="fas fa-archive"></i>
+            </button>
+        `);
+    }
+    
+    return buttons.join('');
+}
+
+// Show create cycle modal
+function showCreateCycleModal() {
+    document.getElementById('cycleModalTitle').textContent = 'Create Feedback Cycle';
+    document.getElementById('cycleForm').reset();
+    document.getElementById('cycleId').value = '';
+    
+    // Set default dates
+    const now = new Date();
+    const startDate = new Date(now);
+    startDate.setDate(startDate.getDate() + 1);
+    const endDate = new Date(startDate);
+    endDate.setDate(endDate.getDate() + 14);
+    
+    document.getElementById('start_date').value = startDate.toISOString().slice(0, 16);
+    document.getElementById('end_date').value = endDate.toISOString().slice(0, 16);
+    
+    const modal = new bootstrap.Modal(document.getElementById('cycleModal'));
+    modal.show();
+}
+
+// Edit cycle
+async function editCycle(cycleId) {
+    try {
+        const response = await App.api.get(`/admin/cycles/${cycleId}`);
+        if (response.success) {
+            const cycle = response.data;
+            
+            document.getElementById('cycleModalTitle').textContent = 'Edit Feedback Cycle';
+            document.getElementById('cycleId').value = cycle.id;
+            document.getElementById('title').value = cycle.title;
+            document.getElementById('description').value = cycle.description || '';
+            document.getElementById('academic_year').value = cycle.academic_year;
+            document.getElementById('semester').value = cycle.semester;
+            document.getElementById('start_date').value = cycle.start_date.slice(0, 16);
+            document.getElementById('end_date').value = cycle.end_date.slice(0, 16);
+            document.getElementById('allow_anonymous').checked = cycle.allow_anonymous;
+            document.getElementById('reminder_enabled').checked = cycle.reminder_enabled;
+            document.getElementById('reminder_days_before').value = cycle.reminder_days_before;
+            
+            // Set department selections
+            const departmentIds = cycle.department_ids ? JSON.parse(cycle.department_ids) : [];
+            departmentIds.forEach(deptId => {
+                const checkbox = document.getElementById(`dept_${deptId}`);
+                if (checkbox) checkbox.checked = true;
+            });
+            
+            const modal = new bootstrap.Modal(document.getElementById('cycleModal'));
+            modal.show();
+        }
+    } catch (error) {
+        console.error('Error loading cycle:', error);
+        App.utils.showAlert('Error loading cycle details', 'danger');
+    }
+}
+
+// Save cycle
+async function saveCycle() {
+    const form = document.getElementById('cycleForm');
+    const formData = new FormData(form);
+    const data = Object.fromEntries(formData);
+    
+    // Get selected departments
+    const selectedDepartments = Array.from(form.querySelectorAll('input[name="department_ids"]:checked'))
+        .map(cb => parseInt(cb.value));
+    
+    if (selectedDepartments.length > 0) {
+        data.department_ids = selectedDepartments;
+    }
+    
+    // Convert checkboxes to boolean
+    data.allow_anonymous = form.querySelector('#allow_anonymous').checked;
+    data.reminder_enabled = form.querySelector('#reminder_enabled').checked;
+    
+    const saveBtn = document.querySelector('#cycleModal .btn-paavai-primary');
+    const btnText = saveBtn.querySelector('.btn-text');
+    const btnLoading = saveBtn.querySelector('.btn-loading');
+    
+    try {
+        btnText.classList.add('d-none');
+        btnLoading.classList.remove('d-none');
+        saveBtn.disabled = true;
+        
+        const cycleId = data.cycleId;
+        delete data.cycleId;
+        
+        let response;
+        if (cycleId) {
+            response = await App.api.put(`/admin/cycles/${cycleId}`, data);
+        } else {
+            response = await App.api.post('/admin/cycles', data);
+        }
+        
+        if (response.success) {
+            App.utils.showAlert(response.message, 'success');
+            bootstrap.Modal.getInstance(document.getElementById('cycleModal')).hide();
+            loadFeedbackCycles();
+        }
+    } catch (error) {
+        console.error('Error saving cycle:', error);
+        App.utils.showAlert(error.message || 'Error saving cycle', 'danger');
+    } finally {
+        btnText.classList.remove('d-none');
+        btnLoading.classList.add('d-none');
+        saveBtn.disabled = false;
+    }
+}
+
+// Change cycle status
+async function changeStatus(cycleId, newStatus) {
+    const statusNames = {
+        active: 'activate',
+        closed: 'close',
+        archived: 'archive'
+    };
+    
+    if (!confirm(`Are you sure you want to ${statusNames[newStatus]} this feedback cycle?`)) {
+        return;
+    }
+    
+    try {
+        const response = await App.api.request(`/admin/cycles/${cycleId}/status`, {
+            method: 'PATCH',
+            body: JSON.stringify({ status: newStatus })
+        });
+        
+        if (response.success) {
+            App.utils.showAlert(response.message, 'success');
+            loadFeedbackCycles();
+        }
+    } catch (error) {
+        console.error('Error changing status:', error);
+        App.utils.showAlert(error.message || 'Error changing cycle status', 'danger');
+    }
+}
+
+// Delete cycle
+async function deleteCycle(cycleId) {
+    if (!confirm('Are you sure you want to delete this feedback cycle? This action cannot be undone.')) {
+        return;
+    }
+    
+    try {
+        const response = await App.api.delete(`/admin/cycles/${cycleId}`);
+        if (response.success) {
+            App.utils.showAlert(response.message, 'success');
+            loadFeedbackCycles();
+        }
+    } catch (error) {
+        console.error('Error deleting cycle:', error);
+        App.utils.showAlert(error.message || 'Error deleting cycle', 'danger');
+    }
+}
+
+// Show statistics
+async function showStatistics(cycleId) {
+    try {
+        const response = await App.api.get(`/admin/cycles/${cycleId}/statistics`);
+        if (response.success) {
+            const stats = response.data;
+            renderStatistics(stats);
+            const modal = new bootstrap.Modal(document.getElementById('statisticsModal'));
+            modal.show();
+        }
+    } catch (error) {
+        console.error('Error loading statistics:', error);
+        App.utils.showAlert('Error loading statistics', 'danger');
+    }
+}
+
+// Render statistics
+function renderStatistics(stats) {
+    const content = document.getElementById('statisticsContent');
+    content.innerHTML = `
+        <div class="row g-4 mb-4">
+            <div class="col-md-3">
+                <div class="stat-card text-center">
+                    <i class="fas fa-users fa-2x text-paavai-primary mb-2"></i>
+                    <h4 class="fw-bold">${stats.overview.total_eligible_students || 0}</h4>
+                    <small class="text-muted">Eligible Students</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card text-center">
+                    <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                    <h4 class="fw-bold">${stats.overview.students_submitted || 0}</h4>
+                    <small class="text-muted">Students Submitted</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card text-center">
+                    <i class="fas fa-percentage fa-2x text-warning mb-2"></i>
+                    <h4 class="fw-bold">${stats.completion_percentage || 0}%</h4>
+                    <small class="text-muted">Completion Rate</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card text-center">
+                    <i class="fas fa-clipboard-list fa-2x text-info mb-2"></i>
+                    <h4 class="fw-bold">${stats.overview.total_submissions || 0}</h4>
+                    <small class="text-muted">Total Submissions</small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-6">
+                <h6 class="fw-bold mb-3">Department Breakdown</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Department</th>
+                                <th>Students</th>
+                                <th>Submitted</th>
+                                <th>Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${stats.department_breakdown.map(dept => `
+                                <tr>
+                                    <td>${dept.department_name}</td>
+                                    <td>${dept.total_students}</td>
+                                    <td>${dept.submitted_students}</td>
+                                    <td>
+                                        <span class="badge ${dept.completion_rate >= 80 ? 'bg-success' : dept.completion_rate >= 60 ? 'bg-warning' : 'bg-danger'}">
+                                            ${dept.completion_rate || 0}%
+                                        </span>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <h6 class="fw-bold mb-3">Daily Submissions</h6>
+                <div class="chart-container">
+                    ${stats.daily_submissions.length > 0 ? 
+                        stats.daily_submissions.map(day => `
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <small>${App.utils.formatDate(day.date)}</small>
+                                <div class="flex-grow-1 mx-3">
+                                    <div class="progress progress-custom">
+                                        <div class="progress-bar bg-paavai-primary" style="width: ${(day.submissions / Math.max(...stats.daily_submissions.map(d => d.submissions))) * 100}%"></div>
+                                    </div>
+                                </div>
+                                <small class="fw-bold">${day.submissions}</small>
+                            </div>
+                        `).join('') :
+                        '<p class="text-muted text-center">No submissions yet</p>'
+                    }
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+// Filter cycles
+function filterCycles() {
+    loadFeedbackCycles();
+}
+
+// Reset filters
+function resetFilters() {
+    document.getElementById('statusFilter').value = '';
+    document.getElementById('academicYearFilter').value = '';
+    document.getElementById('semesterFilter').value = '';
+    loadFeedbackCycles();
+}
+
+// Manage Questions for Cycle
+function manageQuestions(cycleId) {
+    // Load questions management modal
+    showQuestionsModal(cycleId);
+}
+
+// Show questions management modal
+async function showQuestionsModal(cycleId) {
+    try {
+        const response = await fetch(`/api/admin/cycles/${cycleId}/questions`);
+        const result = await response.json();
+        
+        if (result.success) {
+            const { cycle, assigned_questions, available_questions } = result.data;
+            
+            // Create modal content
+            const modalHtml = `
+                <div class="modal fade" id="questionsModal" tabindex="-1">
+                    <div class="modal-dialog modal-xl">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Manage Questions - ${cycle.name}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <h6>Available Questions</h6>
+                                        <div class="border rounded p-3" style="height: 400px; overflow-y: auto;">
+                                            <div id="availableQuestions">
+                                                ${available_questions.map(q => `
+                                                    <div class="card mb-2 question-card" data-question-id="${q.id}">
+                                                        <div class="card-body p-2">
+                                                            <div class="d-flex justify-content-between align-items-start">
+                                                                <div>
+                                                                    <small class="text-muted">${q.category}</small>
+                                                                    <p class="mb-1">${q.question_text.substring(0, 100)}${q.question_text.length > 100 ? '...' : ''}</p>
+                                                                    <span class="badge bg-info">${formatQuestionType(q.question_type)}</span>
+                                                                </div>
+                                                                <button class="btn btn-sm btn-outline-primary" onclick="assignQuestion(${cycleId}, ${q.id})">
+                                                                    <i class="fas fa-plus"></i>
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                `).join('')}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <h6>Assigned Questions <span class="badge bg-primary">${assigned_questions.length}</span></h6>
+                                        <div class="border rounded p-3" style="height: 400px; overflow-y: auto;">
+                                            <div id="assignedQuestions">
+                                                ${assigned_questions.map(q => `
+                                                    <div class="card mb-2 assigned-question-card" data-question-id="${q.question_id}">
+                                                        <div class="card-body p-2">
+                                                            <div class="d-flex justify-content-between align-items-start">
+                                                                <div>
+                                                                    <small class="text-muted">${q.category} - Order: ${q.order_index}</small>
+                                                                    <p class="mb-1">${q.question_text.substring(0, 100)}${q.question_text.length > 100 ? '...' : ''}</p>
+                                                                    <div>
+                                                                        <span class="badge bg-info">${formatQuestionType(q.question_type)}</span>
+                                                                        ${q.cycle_required ? '<span class="badge bg-warning">Required</span>' : ''}
+                                                                    </div>
+                                                                </div>
+                                                                <div class="btn-group-vertical btn-group-sm">
+                                                                    <button class="btn btn-outline-secondary" onclick="editQuestionAssignment(${cycleId}, ${q.question_id})" title="Edit">
+                                                                        <i class="fas fa-edit"></i>
+                                                                    </button>
+                                                                    <button class="btn btn-outline-danger" onclick="removeQuestion(${cycleId}, ${q.question_id})" title="Remove">
+                                                                        <i class="fas fa-times"></i>
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                `).join('')}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" onclick="copyFromOtherCycle(${cycleId})">
+                                    Copy from Other Cycle
+                                </button>
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Remove existing modal if any
+            const existingModal = document.getElementById('questionsModal');
+            if (existingModal) {
+                existingModal.remove();
+            }
+            
+            // Add modal to page
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+            
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('questionsModal'));
+            modal.show();
+            
+            // Clean up when modal is hidden
+            document.getElementById('questionsModal').addEventListener('hidden.bs.modal', function() {
+                this.remove();
+            });
+            
+        } else {
+            showAlert('Error loading questions: ' + result.message, 'danger');
+        }
+    } catch (error) {
+        console.error('Error loading questions:', error);
+        showAlert('Error loading questions', 'danger');
+    }
+}
+
+// Assign question to cycle
+async function assignQuestion(cycleId, questionId) {
+    try {
+        const response = await fetch(`/api/admin/cycles/${cycleId}/questions`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                question_ids: [questionId]
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showAlert(result.message, 'success');
+            // Refresh the modal
+            bootstrap.Modal.getInstance(document.getElementById('questionsModal')).hide();
+            setTimeout(() => showQuestionsModal(cycleId), 300);
+        } else {
+            showAlert('Error: ' + result.message, 'danger');
+        }
+    } catch (error) {
+        console.error('Error assigning question:', error);
+        showAlert('Error assigning question', 'danger');
+    }
+}
+
+// Remove question from cycle
+async function removeQuestion(cycleId, questionId) {
+    if (!confirm('Are you sure you want to remove this question from the cycle?')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/admin/cycles/${cycleId}/questions/${questionId}`, {
+            method: 'DELETE'
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showAlert(result.message, 'success');
+            // Refresh the modal
+            bootstrap.Modal.getInstance(document.getElementById('questionsModal')).hide();
+            setTimeout(() => showQuestionsModal(cycleId), 300);
+        } else {
+            showAlert('Error: ' + result.message, 'danger');
+        }
+    } catch (error) {
+        console.error('Error removing question:', error);
+        showAlert('Error removing question', 'danger');
+    }
+}
+
+// Copy questions from other cycle
+async function copyFromOtherCycle(cycleId) {
+    try {
+        // First get all available cycles
+        const response = await fetch('/api/admin/cycles');
+        const result = await response.json();
+        
+        if (result.success) {
+            const cycles = result.data.cycles.filter(c => c.id !== cycleId);
+            
+            if (cycles.length === 0) {
+                showAlert('No other cycles available to copy from', 'warning');
+                return;
+            }
+            
+            // Create selection modal
+            const cycleOptions = cycles.map(c => `
+                <option value="${c.id}">${c.name} (${c.academic_year} - ${c.semester})</option>
+            `).join('');
+            
+            const selectModalHtml = `
+                <div class="modal fade" id="copyQuestionsModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Copy Questions from Cycle</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="mb-3">
+                                    <label class="form-label">Select source cycle:</label>
+                                    <select class="form-select" id="sourceCycleSelect">
+                                        <option value="">Choose a cycle...</option>
+                                        ${cycleOptions}
+                                    </select>
+                                </div>
+                                <div class="alert alert-warning">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    This will replace all current questions in the target cycle.
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                <button type="button" class="btn btn-primary" onclick="confirmCopyQuestions(${cycleId})">Copy Questions</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.insertAdjacentHTML('beforeend', selectModalHtml);
+            const copyModal = new bootstrap.Modal(document.getElementById('copyQuestionsModal'));
+            copyModal.show();
+            
+            // Clean up when modal is hidden
+            document.getElementById('copyQuestionsModal').addEventListener('hidden.bs.modal', function() {
+                this.remove();
+            });
+        }
+    } catch (error) {
+        console.error('Error loading cycles:', error);
+        showAlert('Error loading cycles', 'danger');
+    }
+}
+
+// Confirm copy questions
+async function confirmCopyQuestions(cycleId) {
+    const sourceCycleId = document.getElementById('sourceCycleSelect').value;
+    
+    if (!sourceCycleId) {
+        showAlert('Please select a source cycle', 'warning');
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/admin/cycles/${cycleId}/questions/copy`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                source_cycle_id: sourceCycleId
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showAlert(result.message, 'success');
+            // Close copy modal
+            bootstrap.Modal.getInstance(document.getElementById('copyQuestionsModal')).hide();
+            // Refresh questions modal
+            bootstrap.Modal.getInstance(document.getElementById('questionsModal')).hide();
+            setTimeout(() => showQuestionsModal(cycleId), 300);
+        } else {
+            showAlert('Error: ' + result.message, 'danger');
+        }
+    } catch (error) {
+        console.error('Error copying questions:', error);
+        showAlert('Error copying questions', 'danger');
+    }
+}
+</script>

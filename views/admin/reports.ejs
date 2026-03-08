@@ -1,0 +1,885 @@
+<%- include('../partials/header') %>
+
+<div class="container-fluid">
+  <div class="row">
+    <!-- Sidebar -->
+    <div class="col-md-3 col-lg-2 p-0">
+      <%- include('../partials/admin-sidebar') %>
+    </div>
+
+    <!-- Main Content -->
+    <div class="col-md-9 col-lg-10">
+      <div class="main-content">
+        <!-- Page Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <div>
+            <h1 class="h3 mb-0">Reports & Analytics</h1>
+            <p class="text-muted">Comprehensive feedback analysis and insights</p>
+          </div>
+          <div class="dropdown">
+            <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+              <i class="fas fa-download me-2"></i>Export Reports
+            </button>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="#" onclick="exportReport('cycle')">Cycle Reports</a></li>
+              <li><a class="dropdown-item" href="#" onclick="exportReport('faculty')">Faculty Reports</a></li>
+              <li><a class="dropdown-item" href="#" onclick="exportReport('course')">Course Reports</a></li>
+              <li><a class="dropdown-item" href="#" onclick="exportReport('department')">Department Reports</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Report Type Selection -->
+        <div class="row mb-4">
+          <div class="col-12">
+            <div class="card">
+              <div class="card-body">
+                <div class="row">
+                  <div class="col-md-3">
+                    <label class="form-label">Report Type</label>
+                    <select class="form-select" id="reportType" onchange="onReportTypeChange()">
+                      <option value="">Select Report Type</option>
+                      <option value="cycle">Feedback Cycle Summary</option>
+                      <option value="faculty">Faculty Performance</option>
+                      <option value="course">Course Analysis</option>
+                      <option value="department">Department Overview</option>
+                      <option value="comparative" data-super-admin="true">Institutional Comparison</option>
+                    </select>
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label">Feedback Cycle</label>
+                    <select class="form-select" id="cycleFilter">
+                      <option value="">All Cycles</option>
+                      <!-- Options will be loaded dynamically -->
+                    </select>
+                  </div>
+                  <div class="col-md-3" id="entitySelector" style="display: none;">
+                    <label class="form-label" id="entityLabel">Select Entity</label>
+                    <select class="form-select" id="entityFilter">
+                      <option value="">Select...</option>
+                      <!-- Options will be loaded dynamically -->
+                    </select>
+                  </div>
+                  <div class="col-md-3 d-flex align-items-end">
+                    <button class="btn btn-primary" onclick="generateReport()">
+                      <i class="fas fa-chart-bar me-2"></i>Generate Report
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingState" style="display: none;">
+          <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+              <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-3 text-muted">Generating report...</p>
+          </div>
+        </div>
+
+        <!-- Report Content -->
+        <div id="reportContent" style="display: none;">
+          <!-- Cycle Summary Report -->
+          <div id="cycleSummaryReport" class="report-section">
+            <div class="row mb-4">
+              <div class="col-md-3">
+                <div class="card text-center">
+                  <div class="card-body">
+                    <div class="text-primary mb-2">
+                      <i class="fas fa-users fa-2x"></i>
+                    </div>
+                    <h4 class="mb-1" id="totalResponses">-</h4>
+                    <p class="text-muted mb-0">Total Responses</p>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="card text-center">
+                  <div class="card-body">
+                    <div class="text-success mb-2">
+                      <i class="fas fa-book fa-2x"></i>
+                    </div>
+                    <h4 class="mb-1" id="coursesEvaluated">-</h4>
+                    <p class="text-muted mb-0">Courses Evaluated</p>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="card text-center">
+                  <div class="card-body">
+                    <div class="text-info mb-2">
+                      <i class="fas fa-chalkboard-teacher fa-2x"></i>
+                    </div>
+                    <h4 class="mb-1" id="facultyEvaluated">-</h4>
+                    <p class="text-muted mb-0">Faculty Evaluated</p>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="card text-center">
+                  <div class="card-body">
+                    <div class="text-warning mb-2">
+                      <i class="fas fa-star fa-2x"></i>
+                    </div>
+                    <h4 class="mb-1" id="overallRating">-</h4>
+                    <p class="text-muted mb-0">Overall Rating</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Participation by Department -->
+            <div class="card mb-4">
+              <div class="card-header">
+                <h5 class="mb-0">Participation by Department</h5>
+              </div>
+              <div class="card-body">
+                <canvas id="departmentParticipationChart" height="100"></canvas>
+              </div>
+            </div>
+
+            <!-- Course Ratings -->
+            <div class="card mb-4">
+              <div class="card-header">
+                <h5 class="mb-0">Top Performing Courses</h5>
+              </div>
+              <div class="card-body">
+                <div class="table-responsive">
+                  <table class="table table-hover" id="courseRatingsTable">
+                    <thead>
+                      <tr>
+                        <th>Course</th>
+                        <th>Faculty</th>
+                        <th>Department</th>
+                        <th>Responses</th>
+                        <th>Avg Rating</th>
+                        <th>Std Dev</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <!-- Data will be populated here -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Faculty Report -->
+          <div id="facultyReport" class="report-section">
+            <div class="card mb-4">
+              <div class="card-header">
+                <h5 class="mb-0" id="facultyName">Faculty Performance Report</h5>
+              </div>
+              <div class="card-body">
+                <div class="row">
+                  <div class="col-md-8">
+                    <canvas id="facultyRatingChart" height="80"></canvas>
+                  </div>
+                  <div class="col-md-4">
+                    <div id="facultyStats">
+                      <!-- Faculty statistics will be loaded here -->
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Course-wise Performance -->
+            <div class="card mb-4">
+              <div class="card-header">
+                <h5 class="mb-0">Course-wise Performance</h5>
+              </div>
+              <div class="card-body">
+                <div class="table-responsive">
+                  <table class="table table-hover" id="facultyCourseTable">
+                    <thead>
+                      <tr>
+                        <th>Course</th>
+                        <th>Cycle</th>
+                        <th>Responses</th>
+                        <th>Overall Rating</th>
+                        <th>Teaching Rating</th>
+                        <th>Content Rating</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <!-- Data will be populated here -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Text Feedback -->
+            <div class="card mb-4">
+              <div class="card-header">
+                <h5 class="mb-0">Student Comments</h5>
+              </div>
+              <div class="card-body">
+                <div id="textFeedback">
+                  <!-- Text feedback will be loaded here -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Course Report -->
+          <div id="courseReport" class="report-section">
+            <div class="card mb-4">
+              <div class="card-header">
+                <h5 class="mb-0" id="courseName">Course Analysis Report</h5>
+              </div>
+              <div class="card-body">
+                <canvas id="courseRatingTrendChart" height="80"></canvas>
+              </div>
+            </div>
+
+            <!-- Question Analysis -->
+            <div class="card mb-4">
+              <div class="card-header">
+                <h5 class="mb-0">Question-wise Analysis</h5>
+              </div>
+              <div class="card-body">
+                <div id="questionAnalysis">
+                  <!-- Question analysis will be loaded here -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Department Report -->
+          <div id="departmentReport" class="report-section">
+            <div class="card mb-4">
+              <div class="card-header">
+                <h5 class="mb-0" id="departmentName">Department Overview</h5>
+              </div>
+              <div class="card-body">
+                <div class="row">
+                  <div class="col-md-6">
+                    <canvas id="departmentOverviewChart" height="100"></canvas>
+                  </div>
+                  <div class="col-md-6">
+                    <div id="departmentStats">
+                      <!-- Department statistics will be loaded here -->
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Comparative Report -->
+          <div id="comparativeReport" class="report-section">
+            <div class="card mb-4">
+              <div class="card-header">
+                <h5 class="mb-0">Institutional Comparison</h5>
+              </div>
+              <div class="card-body">
+                <canvas id="institutionComparisonChart" height="100"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+let currentReportType = '';
+let currentEntityId = '';
+let currentCycleId = '';
+let charts = {};
+
+// Initialize page
+document.addEventListener('DOMContentLoaded', function() {
+  loadCycles();
+  
+  // Hide super admin reports if not super admin
+  if ('<%= user.role %>' !== 'super_admin') {
+    const superAdminOptions = document.querySelectorAll('[data-super-admin="true"]');
+    superAdminOptions.forEach(option => option.style.display = 'none');
+  }
+});
+
+// Load available cycles
+async function loadCycles() {
+  try {
+    const response = await fetch('/api/admin/cycles');
+    const result = await response.json();
+    
+    if (result.success) {
+      const cycleFilter = document.getElementById('cycleFilter');
+      cycleFilter.innerHTML = '<option value="">All Cycles</option>';
+      
+      result.data.cycles.forEach(cycle => {
+        const option = document.createElement('option');
+        option.value = cycle.id;
+        option.textContent = `${cycle.name} (${cycle.academic_year} - ${cycle.semester})`;
+        cycleFilter.appendChild(option);
+      });
+    }
+  } catch (error) {
+    console.error('Error loading cycles:', error);
+  }
+}
+
+// Handle report type change
+function onReportTypeChange() {
+  const reportType = document.getElementById('reportType').value;
+  const entitySelector = document.getElementById('entitySelector');
+  const entityLabel = document.getElementById('entityLabel');
+  const entityFilter = document.getElementById('entityFilter');
+  
+  currentReportType = reportType;
+  
+  if (reportType === 'faculty' || reportType === 'course' || reportType === 'department') {
+    entitySelector.style.display = 'block';
+    entityFilter.innerHTML = '<option value="">Select...</option>';
+    
+    switch (reportType) {
+      case 'faculty':
+        entityLabel.textContent = 'Select Faculty';
+        loadFaculty();
+        break;
+      case 'course':
+        entityLabel.textContent = 'Select Course';
+        loadCourses();
+        break;
+      case 'department':
+        entityLabel.textContent = 'Select Department';
+        loadDepartments();
+        break;
+    }
+  } else {
+    entitySelector.style.display = 'none';
+  }
+}
+
+// Load faculty list
+async function loadFaculty() {
+  try {
+    const response = await fetch('/api/admin/users?role=faculty&limit=100');
+    const result = await response.json();
+    
+    if (result.success) {
+      const entityFilter = document.getElementById('entityFilter');
+      result.data.users.forEach(faculty => {
+        const option = document.createElement('option');
+        option.value = faculty.id;
+        option.textContent = `${faculty.full_name} (${faculty.department_name || 'No Department'})`;
+        entityFilter.appendChild(option);
+      });
+    }
+  } catch (error) {
+    console.error('Error loading faculty:', error);
+  }
+}
+
+// Load courses list
+async function loadCourses() {
+  try {
+    const response = await fetch('/api/admin/courses');
+    const result = await response.json();
+    
+    if (result.success) {
+      const entityFilter = document.getElementById('entityFilter');
+      result.data.forEach(course => {
+        const option = document.createElement('option');
+        option.value = course.id;
+        option.textContent = `${course.name} (${course.code}) - ${course.department_name}`;
+        entityFilter.appendChild(option);
+      });
+    }
+  } catch (error) {
+    console.error('Error loading courses:', error);
+  }
+}
+
+// Load departments list
+async function loadDepartments() {
+  try {
+    const response = await fetch('/api/admin/departments');
+    const result = await response.json();
+    
+    if (result.success) {
+      const entityFilter = document.getElementById('entityFilter');
+      result.data.forEach(department => {
+        const option = document.createElement('option');
+        option.value = department.id;
+        option.textContent = department.name;
+        entityFilter.appendChild(option);
+      });
+    }
+  } catch (error) {
+    console.error('Error loading departments:', error);
+  }
+}
+
+// Generate report
+async function generateReport() {
+  const reportType = document.getElementById('reportType').value;
+  const cycleId = document.getElementById('cycleFilter').value;
+  const entityId = document.getElementById('entityFilter').value;
+  
+  if (!reportType) {
+    showAlert('Please select a report type', 'warning');
+    return;
+  }
+  
+  if ((reportType === 'faculty' || reportType === 'course' || reportType === 'department') && !entityId) {
+    showAlert('Please select an entity for the report', 'warning');
+    return;
+  }
+  
+  currentEntityId = entityId;
+  currentCycleId = cycleId;
+  
+  // Show loading state
+  document.getElementById('loadingState').style.display = 'block';
+  document.getElementById('reportContent').style.display = 'none';
+  
+  // Hide all report sections
+  document.querySelectorAll('.report-section').forEach(section => {
+    section.style.display = 'none';
+  });
+  
+  try {
+    let endpoint = '';
+    let queryParams = '';
+    
+    if (cycleId) {
+      queryParams = `?cycle_id=${cycleId}`;
+    }
+    
+    switch (reportType) {
+      case 'cycle':
+        if (!cycleId) {
+          showAlert('Please select a cycle for cycle summary report', 'warning');
+          return;
+        }
+        endpoint = `/api/reports/cycle/${cycleId}/summary`;
+        break;
+      case 'faculty':
+        endpoint = `/api/reports/faculty/${entityId}${queryParams}`;
+        break;
+      case 'course':
+        endpoint = `/api/reports/course/${entityId}${queryParams}`;
+        break;
+      case 'department':
+        endpoint = `/api/reports/department/${entityId}${queryParams}`;
+        break;
+      case 'comparative':
+        endpoint = `/api/reports/comparative${queryParams}`;
+        break;
+    }
+    
+    const response = await fetch(endpoint);
+    const result = await response.json();
+    
+    if (result.success) {
+      renderReport(reportType, result.data);
+    } else {
+      showAlert('Error generating report: ' + result.message, 'danger');
+    }
+  } catch (error) {
+    console.error('Error generating report:', error);
+    showAlert('Error generating report', 'danger');
+  } finally {
+    document.getElementById('loadingState').style.display = 'none';
+  }
+}
+
+// Render report based on type
+function renderReport(type, data) {
+  document.getElementById('reportContent').style.display = 'block';
+  
+  switch (type) {
+    case 'cycle':
+      renderCycleSummary(data);
+      break;
+    case 'faculty':
+      renderFacultyReport(data);
+      break;
+    case 'course':
+      renderCourseReport(data);
+      break;
+    case 'department':
+      renderDepartmentReport(data);
+      break;
+    case 'comparative':
+      renderComparativeReport(data);
+      break;
+  }
+}
+
+// Render cycle summary report
+function renderCycleSummary(data) {
+  document.getElementById('cycleSummaryReport').style.display = 'block';
+  
+  const stats = data.overall_stats;
+  document.getElementById('totalResponses').textContent = stats.total_responses || 0;
+  document.getElementById('coursesEvaluated').textContent = stats.courses_evaluated || 0;
+  document.getElementById('facultyEvaluated').textContent = stats.faculty_evaluated || 0;
+  document.getElementById('overallRating').textContent = stats.overall_avg_rating ? 
+    parseFloat(stats.overall_avg_rating).toFixed(2) : 'N/A';
+  
+  // Render department participation chart
+  renderDepartmentParticipationChart(data.department_participation);
+  
+  // Render course ratings table
+  renderCourseRatingsTable(data.course_ratings);
+}
+
+// Render faculty report
+function renderFacultyReport(data) {
+  document.getElementById('facultyReport').style.display = 'block';
+  document.getElementById('facultyName').textContent = 
+    `${data.faculty.full_name} - Performance Report`;
+  
+  // Render faculty rating chart
+  renderFacultyRatingChart(data.course_ratings);
+  
+  // Render faculty course table
+  renderFacultyCourseTable(data.course_ratings);
+  
+  // Render text feedback
+  renderTextFeedback(data.text_responses);
+}
+
+// Render course report
+function renderCourseReport(data) {
+  document.getElementById('courseReport').style.display = 'block';
+  document.getElementById('courseName').textContent = 
+    `${data.course.name} (${data.course.code}) - Analysis Report`;
+  
+  // Render course rating trend
+  renderCourseRatingTrend(data.cycle_statistics);
+  
+  // Render question analysis
+  renderQuestionAnalysis(data.question_analysis);
+}
+
+// Render department report
+function renderDepartmentReport(data) {
+  document.getElementById('departmentReport').style.display = 'block';
+  document.getElementById('departmentName').textContent = 
+    `${data.department.name} - Overview Report`;
+  
+  // Render department overview chart
+  renderDepartmentOverviewChart(data);
+}
+
+// Render comparative report
+function renderComparativeReport(data) {
+  document.getElementById('comparativeReport').style.display = 'block';
+  
+  // Render institution comparison chart
+  renderInstitutionComparisonChart(data.institution_comparison);
+}
+
+// Chart rendering functions
+function renderDepartmentParticipationChart(data) {
+  const ctx = document.getElementById('departmentParticipationChart').getContext('2d');
+  
+  if (charts.departmentParticipation) {
+    charts.departmentParticipation.destroy();
+  }
+  
+  charts.departmentParticipation = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: data.map(d => d.department_name),
+      datasets: [{
+        label: 'Participation Rate (%)',
+        data: data.map(d => d.participation_rate),
+        backgroundColor: 'rgba(54, 162, 235, 0.8)',
+        borderColor: 'rgba(54, 162, 235, 1)',
+        borderWidth: 1
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        y: {
+          beginAtZero: true,
+          max: 100
+        }
+      }
+    }
+  });
+}
+
+function renderCourseRatingsTable(data) {
+  const tbody = document.querySelector('#courseRatingsTable tbody');
+  tbody.innerHTML = '';
+  
+  data.forEach(course => {
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td>${escapeHtml(course.course_name)} (${course.course_code})</td>
+      <td>${escapeHtml(course.faculty_name || 'N/A')}</td>
+      <td>${escapeHtml(course.department_name)}</td>
+      <td>${course.response_count}</td>
+      <td><span class="badge bg-primary">${parseFloat(course.avg_rating).toFixed(2)}</span></td>
+      <td>${course.rating_stddev ? parseFloat(course.rating_stddev).toFixed(2) : 'N/A'}</td>
+    `;
+    tbody.appendChild(row);
+  });
+}
+
+function renderFacultyRatingChart(data) {
+  const ctx = document.getElementById('facultyRatingChart').getContext('2d');
+  
+  if (charts.facultyRating) {
+    charts.facultyRating.destroy();
+  }
+  
+  charts.facultyRating = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: data.map(d => `${d.course_name} (${d.academic_year}-${d.semester})`),
+      datasets: [{
+        label: 'Average Rating',
+        data: data.map(d => d.avg_overall_rating),
+        borderColor: 'rgba(75, 192, 192, 1)',
+        backgroundColor: 'rgba(75, 192, 192, 0.2)',
+        fill: true
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        y: {
+          beginAtZero: true,
+          max: 5
+        }
+      }
+    }
+  });
+}
+
+function renderFacultyCourseTable(data) {
+  const tbody = document.querySelector('#facultyCourseTable tbody');
+  tbody.innerHTML = '';
+  
+  data.forEach(course => {
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td>${escapeHtml(course.course_name)}</td>
+      <td>${course.academic_year} - Sem ${course.semester}</td>
+      <td>${course.total_responses}</td>
+      <td><span class="badge bg-primary">${course.avg_overall_rating ? parseFloat(course.avg_overall_rating).toFixed(2) : 'N/A'}</span></td>
+      <td><span class="badge bg-success">${course.avg_teaching_rating ? parseFloat(course.avg_teaching_rating).toFixed(2) : 'N/A'}</span></td>
+      <td><span class="badge bg-info">${course.avg_content_rating ? parseFloat(course.avg_content_rating).toFixed(2) : 'N/A'}</span></td>
+    `;
+    tbody.appendChild(row);
+  });
+}
+
+function renderTextFeedback(data) {
+  const container = document.getElementById('textFeedback');
+  
+  if (data.length === 0) {
+    container.innerHTML = '<p class="text-muted">No text feedback available.</p>';
+    return;
+  }
+  
+  container.innerHTML = data.map(feedback => `
+    <div class="card mb-3">
+      <div class="card-body">
+        <h6 class="card-title">${escapeHtml(feedback.question_text)}</h6>
+        <p class="card-text">${escapeHtml(feedback.response_value)}</p>
+        <small class="text-muted">
+          ${escapeHtml(feedback.course_name)} - ${feedback.academic_year} Sem ${feedback.semester}
+          | Category: ${escapeHtml(feedback.category)}
+        </small>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderCourseRatingTrend(data) {
+  const ctx = document.getElementById('courseRatingTrendChart').getContext('2d');
+  
+  if (charts.courseRatingTrend) {
+    charts.courseRatingTrend.destroy();
+  }
+  
+  charts.courseRatingTrend = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: data.map(d => `${d.academic_year} Sem ${d.semester}`),
+      datasets: [{
+        label: 'Average Rating',
+        data: data.map(d => d.avg_rating),
+        borderColor: 'rgba(255, 99, 132, 1)',
+        backgroundColor: 'rgba(255, 99, 132, 0.2)',
+        fill: true
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        y: {
+          beginAtZero: true,
+          max: 5
+        }
+      }
+    }
+  });
+}
+
+function renderQuestionAnalysis(data) {
+  const container = document.getElementById('questionAnalysis');
+  
+  // Group by category
+  const groupedData = data.reduce((groups, question) => {
+    const category = question.category || 'General';
+    if (!groups[category]) {
+      groups[category] = [];
+    }
+    groups[category].push(question);
+    return groups;
+  }, {});
+  
+  container.innerHTML = Object.entries(groupedData).map(([category, questions]) => `
+    <div class="mb-4">
+      <h6 class="text-primary border-bottom pb-2">${escapeHtml(category)}</h6>
+      ${questions.map(q => `
+        <div class="card mb-2">
+          <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-start">
+              <div class="flex-grow-1">
+                <p class="mb-1">${escapeHtml(q.question_text)}</p>
+                <small class="text-muted">${q.response_count} responses</small>
+              </div>
+              <div class="text-end">
+                <span class="badge bg-primary fs-6">${q.avg_rating ? parseFloat(q.avg_rating).toFixed(2) : 'N/A'}</span>
+                <br><small class="text-muted">Avg Rating</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `).join('');
+}
+
+function renderDepartmentOverviewChart(data) {
+  const ctx = document.getElementById('departmentOverviewChart').getContext('2d');
+  
+  if (charts.departmentOverview) {
+    charts.departmentOverview.destroy();
+  }
+  
+  const stats = data.overview_stats;
+  
+  charts.departmentOverview = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Courses', 'Faculty', 'Students'],
+      datasets: [{
+        data: [stats.total_courses, stats.total_faculty, stats.total_students],
+        backgroundColor: [
+          'rgba(255, 99, 132, 0.8)',
+          'rgba(54, 162, 235, 0.8)',
+          'rgba(255, 205, 86, 0.8)'
+        ]
+      }]
+    },
+    options: {
+      responsive: true
+    }
+  });
+}
+
+function renderInstitutionComparisonChart(data) {
+  const ctx = document.getElementById('institutionComparisonChart').getContext('2d');
+  
+  if (charts.institutionComparison) {
+    charts.institutionComparison.destroy();
+  }
+  
+  charts.institutionComparison = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: data.map(d => d.institution_name),
+      datasets: [{
+        label: 'Average Rating',
+        data: data.map(d => d.avg_rating),
+        backgroundColor: 'rgba(153, 102, 255, 0.8)',
+        borderColor: 'rgba(153, 102, 255, 1)',
+        borderWidth: 1
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        y: {
+          beginAtZero: true,
+          max: 5
+        }
+      }
+    }
+  });
+}
+
+// Export report
+function exportReport(type) {
+  if (!currentReportType || !currentEntityId) {
+    showAlert('Please generate a report first', 'warning');
+    return;
+  }
+  
+  const params = new URLSearchParams({
+    type: currentReportType,
+    id: currentEntityId,
+    format: 'csv'
+  });
+  
+  if (currentCycleId) {
+    params.append('cycle_id', currentCycleId);
+  }
+  
+  window.open(`/api/reports/export?${params.toString()}`, '_blank');
+}
+
+// Utility functions
+function escapeHtml(text) {
+  const map = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;'
+  };
+  return text.replace(/[&<>"']/g, function(m) { return map[m]; });
+}
+
+function showAlert(message, type = 'info') {
+  const alertDiv = document.createElement('div');
+  alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed top-0 end-0 m-3`;
+  alertDiv.style.zIndex = '9999';
+  alertDiv.innerHTML = `
+    ${message}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  `;
+  
+  document.body.appendChild(alertDiv);
+  
+  setTimeout(() => {
+    if (alertDiv.parentNode) {
+      alertDiv.remove();
+    }
+  }, 5000);
+}
+</script>
+
+<%- include('../partials/footer') %>

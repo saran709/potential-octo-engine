@@ -1,0 +1,324 @@
+/* Custom CSS for Paavai Feedback System */
+
+/* Loading Animations */
+.loading-spinner {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 3px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    border-top-color: #fff;
+    animation: spin 1s ease-in-out infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Form Enhancements */
+.form-floating > .form-control:focus ~ label,
+.form-floating > .form-control:not(:placeholder-shown) ~ label {
+    color: var(--paavai-primary);
+}
+
+.form-floating > .form-control:focus {
+    border-color: var(--paavai-primary);
+    box-shadow: 0 0 0 0.2rem rgba(30, 58, 138, 0.25);
+}
+
+/* Custom Select Styling */
+.form-select:focus {
+    border-color: var(--paavai-primary);
+    box-shadow: 0 0 0 0.2rem rgba(30, 58, 138, 0.25);
+}
+
+/* Rating Stars */
+.rating-stars {
+    font-size: 1.5rem;
+    color: #ddd;
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+.rating-stars.active,
+.rating-stars:hover {
+    color: #ffc107;
+}
+
+/* Progress Bars */
+.progress-custom {
+    height: 8px;
+    border-radius: 10px;
+    background-color: #e9ecef;
+}
+
+.progress-custom .progress-bar {
+    border-radius: 10px;
+}
+
+/* Custom Alerts */
+.alert-floating {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 9999;
+    min-width: 300px;
+    animation: slideInRight 0.3s ease;
+}
+
+@keyframes slideInRight {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+}
+
+/* Card Hover Effects */
+.card-hover {
+    transition: all 0.3s ease;
+}
+
+.card-hover:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.15);
+}
+
+/* Navigation Pills */
+.nav-pills .nav-link {
+    border-radius: 8px;
+    margin-bottom: 5px;
+    color: #6b7280;
+    transition: all 0.2s ease;
+}
+
+.nav-pills .nav-link:hover {
+    background-color: rgba(30, 58, 138, 0.1);
+    color: var(--paavai-primary);
+}
+
+.nav-pills .nav-link.active {
+    background-color: var(--paavai-primary);
+    color: white;
+}
+
+/* Table Styling */
+.table-custom {
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.table-custom thead th {
+    background-color: var(--paavai-primary);
+    color: white;
+    border: none;
+    font-weight: 600;
+    padding: 15px;
+}
+
+.table-custom tbody td {
+    padding: 15px;
+    vertical-align: middle;
+    border-color: #e5e7eb;
+}
+
+.table-custom tbody tr:hover {
+    background-color: rgba(30, 58, 138, 0.05);
+}
+
+/* Badge Styling */
+.badge-custom {
+    padding: 8px 12px;
+    border-radius: 20px;
+    font-weight: 500;
+    font-size: 0.75rem;
+}
+
+/* Modal Enhancements */
+.modal-content {
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+
+.modal-header {
+    border-bottom: 1px solid #e5e7eb;
+    padding: 24px;
+}
+
+.modal-body {
+    padding: 24px;
+}
+
+.modal-footer {
+    border-top: 1px solid #e5e7eb;
+    padding: 24px;
+}
+
+/* Statistics Cards */
+.stat-card {
+    background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 20px;
+    transition: all 0.3s ease;
+}
+
+.stat-card:hover {
+    border-color: var(--paavai-primary);
+    box-shadow: 0 8px 25px -8px rgba(30, 58, 138, 0.2);
+}
+
+.stat-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    margin-bottom: 15px;
+}
+
+/* Feedback Form Styling */
+.feedback-question {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    transition: all 0.3s ease;
+}
+
+.feedback-question:hover {
+    border-color: var(--paavai-primary);
+    box-shadow: 0 4px 6px -1px rgba(30, 58, 138, 0.1);
+}
+
+.likert-scale {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 15px 0;
+}
+
+.likert-option {
+    flex: 1;
+    text-align: center;
+    padding: 10px;
+    margin: 0 5px;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: white;
+}
+
+.likert-option:hover {
+    border-color: var(--paavai-primary);
+    background-color: rgba(30, 58, 138, 0.05);
+}
+
+.likert-option.selected {
+    border-color: var(--paavai-primary);
+    background-color: var(--paavai-primary);
+    color: white;
+}
+
+.likert-option input[type="radio"] {
+    display: none;
+}
+
+/* Chart Container */
+.chart-container {
+    position: relative;
+    height: 300px;
+    margin: 20px 0;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .paavai-card {
+        margin-bottom: 20px;
+    }
+    
+    .btn-paavai-primary,
+    .btn-paavai-secondary {
+        padding: 10px 20px;
+        font-size: 0.9rem;
+    }
+    
+    .likert-scale {
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .likert-option {
+        margin: 0;
+        width: 100%;
+    }
+    
+    .stat-card {
+        text-align: center;
+        margin-bottom: 15px;
+    }
+}
+
+/* Print Styles */
+@media print {
+    .no-print {
+        display: none !important;
+    }
+    
+    .paavai-card {
+        border: 1px solid #ddd !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+    }
+    
+    .table-custom {
+        box-shadow: none;
+    }
+    
+    .table-custom thead th {
+        background-color: #f8f9fa !important;
+        color: #000 !important;
+    }
+}
+
+/* Accessibility */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Focus Styles */
+.btn:focus,
+.form-control:focus,
+.form-select:focus {
+    outline: 2px solid var(--paavai-primary);
+    outline-offset: 2px;
+}
+
+.custom-scroll::-webkit-scrollbar {
+    width: 6px;
+}
+
+.custom-scroll::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 3px;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb {
+    background: var(--paavai-primary);
+    border-radius: 3px;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb:hover {
+    background: #1e40af;
+}

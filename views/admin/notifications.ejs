@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notification Management - <%= title %></title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="/css/admin.css" rel="stylesheet">
+</head>
+<body>
+    <%- include('../partials/admin-navbar') %>
+    
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <%- include('../partials/admin-sidebar') %>
+            
+            <!-- Main Content -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <h1 class="h2">
+                        <i class="bi bi-bell"></i> Notification Management
+                    </h1>
+                    <div class="btn-toolbar mb-2 mb-md-0">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="testEmailConfiguration()">
+                            <i class="bi bi-envelope-check"></i> Test Email
+                        </button>
+                        <button type="button" class="btn btn-sm btn-primary ms-2" onclick="refreshNotificationData()">
+                            <i class="bi bi-arrow-clockwise"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Statistics Cards -->
+                <div class="row mb-4" id="notificationStats">
+                    <div class="col-lg-3 col-md-6 mb-3">
+                        <div class="card bg-primary text-white">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h6 class="card-title">Total Sent</h6>
+                                        <h4 class="mb-0" id="totalSent">0</h4>
+                                    </div>
+                                    <div class="align-self-center">
+                                        <i class="bi bi-envelope-check fs-2"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-md-6 mb-3">
+                        <div class="card bg-success text-white">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h6 class="card-title">Success Rate</h6>
+                                        <h4 class="mb-0" id="successRate">0%</h4>
+                                    </div>
+                                    <div class="align-self-center">
+                                        <i class="bi bi-check-circle fs-2"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-md-6 mb-3">
+                        <div class="card bg-warning text-dark">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h6 class="card-title">Today</h6>
+                                        <h4 class="mb-0" id="todayCount">0</h4>
+                                    </div>
+                                    <div class="align-self-center">
+                                        <i class="bi bi-calendar-day fs-2"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-md-6 mb-3">
+                        <div class="card bg-danger text-white">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h6 class="card-title">Failed</h6>
+                                        <h4 class="mb-0" id="failedCount">0</h4>
+                                    </div>
+                                    <div class="align-self-center">
+                                        <i class="bi bi-exclamation-triangle fs-2"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5><i class="bi bi-lightning"></i> Quick Actions</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <h6>Send Notifications</h6>
+                                        <div class="mb-3">
+                                            <select class="form-select" id="cycleSelect">
+                                                <option value="">Select a feedback cycle...</option>
+                                            </select>
+                                        </div>
+                                        <div class="btn-group" role="group">
+                                            <button type="button" class="btn btn-success btn-sm" onclick="sendCycleNotification('cycle-start')">
+                                                <i class="bi bi-play-circle"></i> Start Notifications
+                                            </button>
+                                            <button type="button" class="btn btn-warning btn-sm" onclick="sendCycleNotification('reminder')">
+                                                <i class="bi bi-bell"></i> Send Reminders
+                                            </button>
+                                            <button type="button" class="btn btn-info btn-sm" onclick="sendCycleNotification('cycle-end')">
+                                                <i class="bi bi-stop-circle"></i> End Notifications
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <h6>Test Email Configuration</h6>
+                                        <div class="mb-3">
+                                            <input type="email" class="form-control" id="testEmail" placeholder="Enter test email address">
+                                        </div>
+                                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="sendTestEmail()">
+                                            <i class="bi bi-envelope"></i> Send Test Email
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notification Activity Chart -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5><i class="bi bi-graph-up"></i> Notification Activity (Last 30 Days)</h5>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="activityChart" height="100"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notification Logs -->
+                <div class="row">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h5><i class="bi bi-list-ul"></i> Notification Logs</h5>
+                                <div class="d-flex">
+                                    <select class="form-select form-select-sm me-2" id="typeFilter">
+                                        <option value="">All Types</option>
+                                        <option value="cycleStart">Cycle Start</option>
+                                        <option value="reminderEmail">Reminders</option>
+                                        <option value="cycleEnd">Cycle End</option>
+                                        <option value="lowParticipation">Low Participation</option>
+                                    </select>
+                                    <select class="form-select form-select-sm" id="statusFilter">
+                                        <option value="">All Status</option>
+                                        <option value="sent">Sent</option>
+                                        <option value="failed">Failed</option>
+                                        <option value="pending">Pending</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-hover" id="notificationLogsTable">
+                                        <thead>
+                                            <tr>
+                                                <th>Date/Time</th>
+                                                <th>Recipient</th>
+                                                <th>Type</th>
+                                                <th>Subject</th>
+                                                <th>Status</th>
+                                                <th>Channel</th>
+                                                <th>Message ID</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="notificationLogsBody">
+                                            <!-- Logs will be loaded here -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                                
+                                <!-- Pagination -->
+                                <nav aria-label="Notification logs pagination" id="paginationContainer">
+                                    <!-- Pagination will be inserted here -->
+                                </nav>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Test Email Modal -->
+    <div class="modal fade" id="testEmailModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Test Email Configuration</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="modalTestEmail" class="form-label">Email Address</label>
+                        <input type="email" class="form-control" id="modalTestEmail" placeholder="test@example.com">
+                    </div>
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i>
+                        This will send a test notification email to verify your SMTP configuration.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="executeTestEmail()">
+                        <i class="bi bi-envelope"></i> Send Test Email
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        let currentPage = 1;
+        let activityChart = null;
+
+        // Initialize the page
+        document.addEventListener('DOMContentLoaded', function() {
+            loadActiveFeedbackCycles();
+            loadNotificationStats();
+            loadNotificationLogs();
+            initializeActivityChart();
+            
+            // Setup filters
+            document.getElementById('typeFilter').addEventListener('change', () => loadNotificationLogs(1));
+            document.getElementById('statusFilter').addEventListener('change', () => loadNotificationLogs(1));
+        });
+
+        // Load active feedback cycles for quick actions
+        async function loadActiveFeedbackCycles() {
+            try {
+                const response = await fetch('/api/admin/feedback-cycles?status=active');
+                const data = await response.json();
+                
+                const select = document.getElementById('cycleSelect');
+                select.innerHTML = '<option value="">Select a feedback cycle...</option>';
+                
+                if (data.success && data.cycles) {
+                    data.cycles.forEach(cycle => {
+                        const option = document.createElement('option');
+                        option.value = cycle.id;
+                        option.textContent = `${cycle.name} (${cycle.academic_year} - ${cycle.semester})`;
+                        select.appendChild(option);
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading feedback cycles:', error);
+            }
+        }
+
+        // Load notification statistics
+        async function loadNotificationStats() {
+            try {
+                const response = await fetch('/api/notifications/stats');
+                const data = await response.json();
+                
+                if (data.success && data.stats) {
+                    const stats = data.stats;
+                    document.getElementById('totalSent').textContent = stats.successful_notifications || 0;
+                    document.getElementById('todayCount').textContent = stats.notifications_today || 0;
+                    document.getElementById('failedCount').textContent = stats.failed_notifications || 0;
+                    
+                    const successRate = stats.total_notifications > 0 
+                        ? Math.round((stats.successful_notifications / stats.total_notifications) * 100)
+                        : 0;
+                    document.getElementById('successRate').textContent = successRate + '%';
+                }
+                
+                // Update activity chart if data available
+                if (data.success && data.recentActivity) {
+                    updateActivityChart(data.recentActivity);
+                }
+            } catch (error) {
+                console.error('Error loading notification stats:', error);
+            }
+        }
+
+        // Load notification logs
+        async function loadNotificationLogs(page = 1) {
+            try {
+                currentPage = page;
+                const typeFilter = document.getElementById('typeFilter').value;
+                const statusFilter = document.getElementById('statusFilter').value;
+                
+                let url = `/api/notifications/logs?page=${page}&limit=20`;
+                if (typeFilter) url += `&type=${typeFilter}`;
+                if (statusFilter) url += `&status=${statusFilter}`;
+                
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayNotificationLogs(data.logs);
+                    updatePagination(data.pagination);
+                }
+            } catch (error) {
+                console.error('Error loading notification logs:', error);
+            }
+        }
+
+        // Display notification logs in table
+        function displayNotificationLogs(logs) {
+            const tbody = document.getElementById('notificationLogsBody');
+            tbody.innerHTML = '';
+            
+            if (logs.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center">No notification logs found</td></tr>';
+                return;
+            }
+            
+            logs.forEach(log => {
+                const row = document.createElement('tr');
+                const statusClass = log.status === 'sent' ? 'success' : log.status === 'failed' ? 'danger' : 'warning';
+                const typeDisplayName = getTypeDisplayName(log.type);
+                
+                row.innerHTML = `
+                    <td>${new Date(log.created_at).toLocaleString()}</td>
+                    <td>${log.recipient}</td>
+                    <td><span class="badge bg-secondary">${typeDisplayName}</span></td>
+                    <td>${log.subject}</td>
+                    <td><span class="badge bg-${statusClass}">${log.status}</span></td>
+                    <td><i class="bi bi-envelope"></i> ${log.channel}</td>
+                    <td>${log.message_id || '-'}</td>
+                `;
+                
+                if (log.error_message) {
+                    row.title = `Error: ${log.error_message}`;
+                    row.style.cursor = 'help';
+                }
+                
+                tbody.appendChild(row);
+            });
+        }
+
+        // Get display name for notification type
+        function getTypeDisplayName(type) {
+            const displayNames = {
+                'cycleStart': 'Cycle Start',
+                'reminderEmail': 'Reminder',
+                'cycleEnd': 'Cycle End',
+                'lowParticipation': 'Low Participation Alert'
+            };
+            return displayNames[type] || type;
+        }
+
+        // Update pagination
+        function updatePagination(pagination) {
+            const container = document.getElementById('paginationContainer');
+            
+            if (pagination.totalPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+            
+            let paginationHtml = '<ul class="pagination justify-content-center">';
+            
+            // Previous button
+            paginationHtml += `
+                <li class="page-item ${pagination.page === 1 ? 'disabled' : ''}">
+                    <a class="page-link" href="#" onclick="loadNotificationLogs(${pagination.page - 1})">Previous</a>
+                </li>
+            `;
+            
+            // Page numbers
+            for (let i = 1; i <= pagination.totalPages; i++) {
+                if (i === pagination.page || 
+                    i === 1 || 
+                    i === pagination.totalPages || 
+                    (i >= pagination.page - 2 && i <= pagination.page + 2)) {
+                    paginationHtml += `
+                        <li class="page-item ${i === pagination.page ? 'active' : ''}">
+                            <a class="page-link" href="#" onclick="loadNotificationLogs(${i})">${i}</a>
+                        </li>
+                    `;
+                } else if (i === pagination.page - 3 || i === pagination.page + 3) {
+                    paginationHtml += '<li class="page-item disabled"><span class="page-link">...</span></li>';
+                }
+            }
+            
+            // Next button
+            paginationHtml += `
+                <li class="page-item ${pagination.page === pagination.totalPages ? 'disabled' : ''}">
+                    <a class="page-link" href="#" onclick="loadNotificationLogs(${pagination.page + 1})">Next</a>
+                </li>
+            `;
+            
+            paginationHtml += '</ul>';
+            container.innerHTML = paginationHtml;
+        }
+
+        // Initialize activity chart
+        function initializeActivityChart() {
+            const ctx = document.getElementById('activityChart').getContext('2d');
+            activityChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Notifications Sent',
+                        data: [],
+                        borderColor: 'rgb(75, 192, 192)',
+                        backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                        tension: 0.1
+                    }, {
+                        label: 'Successful',
+                        data: [],
+                        borderColor: 'rgb(54, 162, 235)',
+                        backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                        tension: 0.1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update activity chart with data
+        function updateActivityChart(data) {
+            if (!activityChart) return;
+            
+            const labels = data.map(item => new Date(item.date).toLocaleDateString());
+            const totalData = data.map(item => item.count);
+            const successData = data.map(item => item.successful);
+            
+            activityChart.data.labels = labels.reverse();
+            activityChart.data.datasets[0].data = totalData.reverse();
+            activityChart.data.datasets[1].data = successData.reverse();
+            activityChart.update();
+        }
+
+        // Send cycle notification
+        async function sendCycleNotification(type) {
+            const cycleId = document.getElementById('cycleSelect').value;
+            if (!cycleId) {
+                showAlert('Please select a feedback cycle first.', 'warning');
+                return;
+            }
+            
+            try {
+                const endpoint = type === 'cycle-start' ? 'cycle-start' : 
+                               type === 'reminder' ? 'reminder' : 'cycle-end';
+                
+                showLoadingButton();
+                const response = await fetch(`/api/notifications/${endpoint}/${cycleId}`, {
+                    method: 'POST'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showAlert(data.message, 'success');
+                    loadNotificationStats();
+                    loadNotificationLogs();
+                } else {
+                    showAlert(data.message || 'Failed to send notifications', 'danger');
+                }
+            } catch (error) {
+                console.error('Error sending notifications:', error);
+                showAlert('An error occurred while sending notifications', 'danger');
+            } finally {
+                hideLoadingButton();
+            }
+        }
+
+        // Test email configuration
+        function testEmailConfiguration() {
+            const modal = new bootstrap.Modal(document.getElementById('testEmailModal'));
+            modal.show();
+        }
+
+        // Send test email
+        function sendTestEmail() {
+            document.getElementById('modalTestEmail').value = document.getElementById('testEmail').value;
+            testEmailConfiguration();
+        }
+
+        // Execute test email
+        async function executeTestEmail() {
+            const email = document.getElementById('modalTestEmail').value;
+            if (!email) {
+                showAlert('Please enter an email address', 'warning');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/notifications/test-email', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showAlert('Test email sent successfully!', 'success');
+                    bootstrap.Modal.getInstance(document.getElementById('testEmailModal')).hide();
+                } else {
+                    showAlert(data.message || 'Failed to send test email', 'danger');
+                }
+            } catch (error) {
+                console.error('Error sending test email:', error);
+                showAlert('An error occurred while sending test email', 'danger');
+            }
+        }
+
+        // Refresh notification data
+        function refreshNotificationData() {
+            loadNotificationStats();
+            loadNotificationLogs();
+            showAlert('Notification data refreshed', 'info');
+        }
+
+        // Utility functions
+        function showAlert(message, type) {
+            // Create and show bootstrap alert
+            const alertHtml = `
+                <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            
+            // Insert at top of main content
+            const main = document.querySelector('main');
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = alertHtml;
+            main.insertBefore(tempDiv.firstElementChild, main.firstElementChild);
+            
+            // Auto dismiss after 5 seconds
+            setTimeout(() => {
+                const alert = main.querySelector('.alert');
+                if (alert) {
+                    bootstrap.Alert.getOrCreateInstance(alert).close();
+                }
+            }, 5000);
+        }
+
+        function showLoadingButton() {
+            // Add loading state to buttons if needed
+        }
+
+        function hideLoadingButton() {
+            // Remove loading state from buttons if needed
+        }
+    </script>
+</body>
+</html>
